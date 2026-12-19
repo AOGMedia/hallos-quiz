@@ -11,7 +11,10 @@ interface ResultsScoreCardProps {
   };
   playTime: string;
   showResults: boolean;
-  onToggleResults: () => void;
+  /** Omit to hide the "View results" toggle (e.g. when the results are shown another way). */
+  onToggleResults?: () => void;
+  /** What the scores mean; defaults to the wagered-match wording. */
+  scoreLabel?: string;
 }
 
 const ResultsScoreCard = ({
@@ -20,6 +23,7 @@ const ResultsScoreCard = ({
   playTime,
   showResults,
   onToggleResults,
+  scoreLabel = "Morgan Points won",
 }: ResultsScoreCardProps) => {
   return (
     <div className="bg-card border border-border rounded-xl p-3 sm:p-6 mb-4 w-full">
@@ -36,7 +40,7 @@ const ResultsScoreCard = ({
         </div>
 
         <div className="flex flex-col items-center flex-shrink-0 px-2">
-          <span className="text-[8px] sm:text-xs text-muted-foreground whitespace-nowrap">Morgan Points won</span>
+          <span className="text-[8px] sm:text-xs text-muted-foreground whitespace-nowrap">{scoreLabel}</span>
           <span className="text-base sm:text-xl text-accent font-bold">⚡</span>
         </div>
 
@@ -57,15 +61,17 @@ const ResultsScoreCard = ({
           <span className="text-xs sm:text-sm text-muted-foreground">Play Time:</span>
           <span className="text-xs sm:text-sm text-accent font-medium">{playTime}</span>
         </div>
-        <button
-          onClick={onToggleResults}
-          className="text-xs sm:text-sm text-muted-foreground hover:text-foreground flex items-center gap-1"
-        >
-          View results
-          <span className={`transition-transform ${showResults ? "rotate-180" : ""}`}>
-            ▼
-          </span>
-        </button>
+        {onToggleResults && (
+          <button
+            onClick={onToggleResults}
+            className="text-xs sm:text-sm text-muted-foreground hover:text-foreground flex items-center gap-1"
+          >
+            View results
+            <span className={`transition-transform ${showResults ? "rotate-180" : ""}`}>
+              ▼
+            </span>
+          </button>
+        )}
       </div>
     </div>
   );

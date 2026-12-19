@@ -21,6 +21,8 @@ import { getMatch } from "@/lib/api/lobby";
 import type { MatchQuestion } from "@/lib/api/lobby";
 import { useTournamentStore } from "@/store/tournamentStore";
 import type { GameResult } from "@/data/quizData";
+import AiResultsPanel from "@/features/ai-opponents/AiResultsPanel";
+import type { AiMatchInfo } from "@/features/ai-opponents/session";
 
 type GameState = "intro" | "playing" | "results";
 type AnswerState = "default" | "correct" | "wrong" | "opponent-wrong";
@@ -92,6 +94,14 @@ const Gameplay = () => {
   const tournamentId = match?.tournamentId as string | undefined;
   const isTournamentMatch = !!tournamentId;
   const returnPath = isTournamentMatch ? "/tournament" : "/lobby";
+
+  // A free game against an AI player (set by features/ai-opponents). It plays
+  // and looks like any match; the only differences: a small "AI" tag on the
+  // opponent, "Score" instead of Morgan Points (none are won), a live
+  // "thinking / answered" status, and its own results panel.
+  const aiInfo = match?.ai as AiMatchInfo | undefined;
+  const isAiMatch = !!aiInfo || (match?.player2 as { isBot?: boolean } | undefined)?.isBot === true;
+  const gameTitle = isTournamentMatch ? "Tournament Match" : "Friendly Challenge";
 
   // Build questions from real match data, fall back to empty
   const rawQuestions: MatchQuestion[] = match?.questions ?? [];
@@ -485,7 +495,11 @@ const Gameplay = () => {
     : null;
 
   if (gameState === "intro") {
-    return <ChallengeIntro player1={player1} player2={player2} onComplete={handleIntroComplete} />;
+    return isAiMatch ? (
+      <ChallengeIntro player1={player1} player2={player2} onComplete={handleIntroComplete} scoreLabel="Score" />
+    ) : (
+      <ChallengeIntro player1={player1} player2={player2} onComplete={handleIntroComplete} />
+    );
   }
 
   if (gameState === "results") {
@@ -494,7 +508,7 @@ const Gameplay = () => {
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 sm:w-96 h-32 sm:h-48 bg-gradient-radial from-primary/30 to-transparent blur-3xl" />
         <header className="flex items-center justify-center gap-2 text-primary py-4 sm:py-6">
           <Swords className="w-4 h-4 sm:w-5 sm:h-5" />
-          <span className="text-xs sm:text-sm font-medium">{isTournamentMatch ? "Tournament Match" : "Friendly Challenge"}</span>
+          <span className="text-xs sm:text-sm font-medium">{gameTitle}</span>
         </header>
         <main className="flex-1 flex flex-col items-center justify-start sm:justify-center px-4 sm:px-6 pb-6 max-w-2xl mx-auto w-full">
           <ResultsHeader isVictory={isVictory} />
@@ -503,15 +517,27 @@ const Gameplay = () => {
             player2={{ ...player2, score: player2Score }}
             playTime={totalPlayTime}
             showResults={showResultsBreakdown}
-            onToggleResults={() => setShowResultsBreakdown(!showResultsBreakdown)}
+            onToggleResults={isAiMatch ? undefined : () => setShowResultsBreakdown(!showResultsBreakdown)}
+            scoreLabel={isAiMatch ? "Score" : undefined}
           />
-          {showResultsBreakdown && <ResultsBreakdown results={gameResults} />}
+          {!isAiMatch && showResultsBreakdown && <ResultsBreakdown results={gameResults} />}
+          {isAiMatch && aiInfo && matchId && (
+            <AiResultsPanel
+              matchId={matchId}
+              ai={aiInfo}
+              opponentName={player2?.name ?? "AI"}
+              onLeave={() => {
+                sessionStorage.removeItem("currentMatch");
+                sessionStorage.removeItem("matchEnded");
+              }}
+            />
+          )}
           <div className="w-full">
             <ResultsActions
               onShareResults={() => setIsShareModalOpen(true)}
               returnLabel={isTournamentMatch ? "Back to Tournament" : "Return to Lobby"}
               onMessageOpponent={
-                player2?.userId
+                player2?.userId && !isAiMatch
                   ? () => {
                       getOrCreateConversation(player2.userId, {
                         onSuccess: (res) => {
@@ -575,6 +601,7 @@ const Gameplay = () => {
         player2={{ ...player2, score: player2Score }}
         questionNumber={currentQuestionIndex + 1}
         totalQuestions={totalQuestions}
+        {...(isAiMatch ? { opponentIsAI: true } : {})}
       />
 
       {/* Disconnect banner — non-blocking, player can still tap answers (they'll be queued) */}
@@ -593,6 +620,9 @@ const Gameplay = () => {
           timeLeft={timeLeft}
           hasAnswered={isAnswerRevealed}
           opponentAnsweredCount={opponentAnsweredCount}
+          {...(isAiMatch && player2
+            ? { opponentStatus: { name: player2.name, answeredThis: opponentAnsweredCount > currentQuestionIndex } }
+            : {})}
         />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
           {currentQuestion.options.map((option) => (

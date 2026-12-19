@@ -5,9 +5,14 @@ interface GameplayHeaderProps {
   player2: { name: string; avatar: string; score: number };
   questionNumber: number;
   totalQuestions: number;
+  /** Defaults keep the person-vs-person wording. */
+  title?: string;
+  opponentLabel?: string;
+  /** Shows a small "AI" tag next to the opponent's name. */
+  opponentIsAI?: boolean;
 }
 
-const GameplayHeader = ({ player1, player2, questionNumber, totalQuestions }: GameplayHeaderProps) => {
+const GameplayHeader = ({ player1, player2, questionNumber, totalQuestions, title = "Live Challenge", opponentLabel = "Opponent", opponentIsAI = false }: GameplayHeaderProps) => {
   const p1Width = totalQuestions > 0 ? Math.round((questionNumber - 1) / totalQuestions * 100) : 0;
 
   return (
@@ -15,7 +20,7 @@ const GameplayHeader = ({ player1, player2, questionNumber, totalQuestions }: Ga
       {/* Title */}
       <div className="flex items-center justify-center gap-2 text-primary mb-3">
         <Swords className="w-4 h-4" />
-        <span className="text-xs font-medium">Live Challenge</span>
+        <span className="text-xs font-medium">{title}</span>
       </div>
 
       {/* Players + scores */}
@@ -42,8 +47,13 @@ const GameplayHeader = ({ player1, player2, questionNumber, totalQuestions }: Ga
           <img src={player2.avatar} alt={player2.name}
             className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 border-pink-500 shrink-0" />
           <div className="min-w-0 text-right">
-            <p className="text-[10px] text-muted-foreground truncate">Opponent</p>
-            <p className="text-sm font-semibold text-foreground truncate">{player2.name}</p>
+            <p className="text-[10px] text-muted-foreground truncate">{opponentLabel}</p>
+            <p className="text-sm font-semibold text-foreground truncate">
+              {opponentIsAI && (
+                <span className="bg-accent text-accent-foreground text-[9px] font-bold px-1 py-px rounded mr-1 align-middle">AI</span>
+              )}
+              {player2.name}
+            </p>
           </div>
           <span className="text-xl sm:text-2xl font-bold text-pink-400 mr-auto shrink-0">{player2.score}</span>
         </div>

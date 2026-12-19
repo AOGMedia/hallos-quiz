@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
-import { useNavigate, useOutletContext } from "react-router-dom";
+import { useLocation, useNavigate, useOutletContext } from "react-router-dom";
 import { UserPlus } from "lucide-react";
 import LobbyPlayerCard from "@/components/lobby/LobbyPlayerCard";
 import ChallengeModal from "@/components/modals/ChallengeModal";
@@ -20,6 +20,11 @@ import {
   onChallengeCounterScoped,
 } from "@/lib/socket/events";
 import { joinMatch } from "@/lib/socket/emitters";
+import AiOpponentsSection from "@/features/ai-opponents/AiOpponentsSection";
+import AiStartModal from "@/features/ai-opponents/AiStartModal";
+import { useAiOpponents } from "@/features/ai-opponents/hooks";
+import type { AiOpponent } from "@/features/ai-opponents/api";
+import type { RematchRequest } from "@/features/ai-opponents/session";
 
 type ModalState =
   | "none" | "challenge" | "confirm" | "waiting"
@@ -46,6 +51,21 @@ const Lobby = () => {
   const [challengeError, setChallengeError] = useState<string | null>(null);
   const [counterOffer, setCounterOffer] = useState<{ amount: number; opponentNickname: string; challengeId: string } | null>(null);
   const activeChallengeIdRef = useRef<string | null>(null);
+
+  // AI players: who the player picked, and (for a rematch) the category to start straight away.
+  const location = useLocation();
+  const { data: aiData } = useAiOpponents();
+  const aiEnabled = !!aiData?.enabled && aiData.opponents.length > 0;
+  const [aiTarget, setAiTarget] = useState<{ opponent: AiOpponent; categoryId?: string } | null>(null);
+
+  // "Rematch" and "Try a harder AI" on the results screen land here with the request in history state.
+  useEffect(() => {
+    const rematch = (location.state as { aiRematch?: RematchRequest } | null)?.aiRematch;
+    if (!rematch || !aiData) return;
+    navigate(location.pathname, { replace: true, state: null }); // once only, not again on back or refresh
+    const opponent = aiData.opponents.find((o) => o.key === rematch.opponentKey);
+    if (opponent) setAiTarget({ opponent, categoryId: rematch.categoryId });
+  }, [location.state, location.pathname, aiData, navigate]);
 
   const { data, isLoading } = useLobbyPlayers(page);
   const { mutate: createChallenge, isPending: isCreatingChallenge } = useCreateChallenge();
@@ -326,12 +346,17 @@ const Lobby = () => {
 
         {lobbyTab === "players" ? (
           <>
+            <AiOpponentsSection onPlay={(opponent) => setAiTarget({ opponent })} />
+
             {isLoading ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                 {Array.from({ length: 12 }).map((_, i) => (
                   <div key={i} className="card-player animate-pulse h-40 bg-card" />
                 ))}
               </div>
+            ) : players.length === 0 && !searchQuery && aiEnabled ? (
+              // AI players are always there to play, so the lobby is never empty: no "No players online" screen.
+              null
             ) : players.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 text-center">
                 <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
@@ -426,6 +451,15 @@ const Lobby = () => {
           />
         )}
       </main>
+
+      {aiTarget && (
+        <AiStartModal
+          key={aiTarget.opponent.key + (aiTarget.categoryId ?? "")}
+          opponent={aiTarget.opponent}
+          initialCategoryId={aiTarget.categoryId}
+          onClose={() => setAiTarget(null)}
+        />
+      )}
 
       {showInviteModal && (
         <InviteFriendModal onClose={() => setShowInviteModal(false)} />

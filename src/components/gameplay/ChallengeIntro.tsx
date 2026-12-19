@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Swords } from "lucide-react";
 
 interface ChallengeIntroProps {
@@ -11,10 +11,19 @@ interface ChallengeIntroProps {
     avatar: string;
   };
   onComplete: () => void;
+  /** Defaults keep the person-vs-person wording. */
+  title?: string;
+  scoreLabel?: string;
 }
 
-const ChallengeIntro = ({ player1, player2, onComplete }: ChallengeIntroProps) => {
+const ChallengeIntro = ({ player1, player2, onComplete, title = "Friendly Challenge", scoreLabel = "Morgan Points won" }: ChallengeIntroProps) => {
   const [stage, setStage] = useState<"intro" | "scoreboard">("intro");
+  // The parent passes a new onComplete on every render (e.g. each time the
+  // opponent's progress arrives). Keeping it in a ref lets the timers below
+  // run once, so the intro always lasts exactly 4 seconds instead of
+  // restarting and hanging.
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
 
   useEffect(() => {
     // Show intro for 2 seconds, then scoreboard for 2 seconds
@@ -23,14 +32,14 @@ const ChallengeIntro = ({ player1, player2, onComplete }: ChallengeIntroProps) =
     }, 2000);
 
     const timer2 = setTimeout(() => {
-      onComplete();
+      onCompleteRef.current();
     }, 4000);
 
     return () => {
       clearTimeout(timer1);
       clearTimeout(timer2);
     };
-  }, [onComplete]);
+  }, []);
 
   if (stage === "intro") {
     return (
@@ -80,13 +89,13 @@ const ChallengeIntro = ({ player1, player2, onComplete }: ChallengeIntroProps) =
       {/* Title */}
       <div className="flex items-center gap-2 text-primary mb-8 sm:mb-12">
         <Swords className="w-4 h-4 sm:w-5 sm:h-5" />
-        <span className="text-xs sm:text-sm font-medium">Friendly Challenge</span>
+        <span className="text-xs sm:text-sm font-medium">{title}</span>
       </div>
 
       {/* Scoreboard */}
       <div className="animate-fade-in w-full max-w-xl">
         <div className="flex flex-col items-center">
-          <span className="text-[10px] sm:text-xs text-muted-foreground mb-3 sm:mb-4">Morgan Points won</span>
+          <span className="text-[10px] sm:text-xs text-muted-foreground mb-3 sm:mb-4">{scoreLabel}</span>
           <div className="bg-card border border-border rounded-xl px-4 sm:px-12 py-4 sm:py-6 w-full">
             <div className="flex items-center justify-between sm:justify-center gap-2 sm:gap-12">
               <div className="flex items-center gap-2 sm:gap-3">
