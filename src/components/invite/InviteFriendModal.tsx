@@ -73,7 +73,7 @@ const InviteFriendModal = ({ onClose }: InviteFriendModalProps) => {
       (invite.invite.categoryId ?? null) !== (isWagered ? category!.id : null));
 
   return (
-    <div className="fixed inset-0 bg-background/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-6">
+    <div className="fixed inset-0 bg-background/90 z-50 flex items-center justify-center p-3 sm:p-6">
       <div className="bg-card border border-border rounded-2xl p-4 sm:p-6 max-w-lg w-full animate-scale-in max-h-[90vh] overflow-y-auto">
 
         {/* Header */}
@@ -112,7 +112,7 @@ const InviteFriendModal = ({ onClose }: InviteFriendModalProps) => {
         ) : (
           <div className="space-y-5">
             <p className="text-sm text-muted-foreground">
-              Send a link to anyone — they don't need an account yet. You'll be notified
+              Send a link to anyone. They don't need an account yet. You'll be notified
               the moment they join.
             </p>
 
@@ -198,7 +198,7 @@ const InviteFriendModal = ({ onClose }: InviteFriendModalProps) => {
 
                   {showWager && effectiveWager > 0 && !category && (
                     <p className="text-xs text-warning">
-                      Pick a category too — points alone can't auto-start a match.
+                      Pick a category too. Points alone can't auto-start a match.
                     </p>
                   )}
                 </div>
@@ -271,7 +271,7 @@ const InviteFriendModal = ({ onClose }: InviteFriendModalProps) => {
                 <p className="text-[11px] text-muted-foreground text-center">
                   {isWagered
                     ? `Your friend joins straight into a ${effectiveWager} MP ${category?.name} match.`
-                    : "A plain invite — you can challenge them once they're in the lobby."}
+                    : "A plain invite. You can challenge them once they're in the lobby."}
                 </p>
               </div>
             )}
