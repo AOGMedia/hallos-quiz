@@ -59,6 +59,7 @@ export interface MatchQuestion {
   id: string;
   questionText: string;
   options: Record<string, string>; // { a: "...", b: "...", c: "...", d: "..." }
+  difficulty?: string;
 }
 
 export interface AcceptChallengeResponse {

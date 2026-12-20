@@ -1,7 +1,7 @@
 /**
- * Person-vs-person games must look and behave exactly as before AI players
- * were added. These render the shared pieces with their defaults, and the
- * whole game screen for a normal match, and check the original wording.
+ * Tournament matches keep the screen they have always had. These render its
+ * pieces with their defaults, and the whole page for a knockout match, and
+ * check the original wording.
  */
 import { act, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
@@ -71,13 +71,14 @@ describe("the game screen", { timeout: 20000 }, () => {
 
   const has = (text: string) => screen.queryAllByText(text).length > 0;
 
-  it("a person-vs-person game reads exactly as before", async () => {
+  it("a tournament match reads exactly as before", async () => {
     sessionStorage.setItem("currentMatch", JSON.stringify({
       matchId: "m1",
       player1: { name: "Ada", avatar: "" },
       player2: { userId: 22, name: "Bola", avatar: "" },
       questions: [question],
       challengerId: 7,
+      tournamentId: "t1",
     }));
     await renderGame();
     await act(async () => vi.advanceTimersByTime(2100));
@@ -88,26 +89,5 @@ describe("the game screen", { timeout: 20000 }, () => {
     expect(has("Opponent")).toBe(true);
     expect(has("Opponent: Q1")).toBe(true); // the original status line
     expect(has("AI") || has("Bola is thinking…")).toBe(false);
-  });
-
-  it("an AI game plays like a normal match: AI tag, live status, no Morgan Points", async () => {
-    sessionStorage.setItem("currentMatch", JSON.stringify({
-      matchId: "m2",
-      player1: { name: "Ada", avatar: "" },
-      player2: { userId: 900, name: "Zara", avatar: "", isBot: true },
-      questions: [question],
-      challengerId: 7,
-      ai: { key: "zara", level: "rookie", categoryId: "c1", categoryName: "Arts" },
-    }));
-    await renderGame();
-    await act(async () => vi.advanceTimersByTime(2100));
-    expect(has("Friendly Challenge")).toBe(true);
-    expect(has("Score")).toBe(true);
-    expect(has("Morgan Points won")).toBe(false);
-    await act(async () => vi.advanceTimersByTime(2500));
-    expect(has("Live Challenge")).toBe(true);
-    expect(has("AI")).toBe(true);
-    expect(has("Zara is thinking…")).toBe(true);
-    expect(has("Opponent: Q1")).toBe(false);
   });
 });

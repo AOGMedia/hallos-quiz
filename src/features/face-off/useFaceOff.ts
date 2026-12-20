@@ -1,0 +1,262 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { getMatch } from "@/lib/api/lobby";
+import { getMyUserId } from "@/lib/auth/currentUser";
+import { joinMatch, submitAnswer } from "@/lib/socket/emitters";
+import type { AnswerRecordedPayload, MatchEndedPayload, OpponentProgressPayload } from "@/lib/socket/events";
+import { getSocket, onConnectionChange } from "@/lib/socket/socket";
+import { isOver, readLog, saveLog, saveResult, type StoredMatch } from "./match";
+import { asAnswer, learn, type Log } from "./rounds";
+
+export const QUESTION_SECONDS = 10;
+/** How long the answer stays up in a person-vs-person game. The server counts on this (services/answerTime.js). */
+const REVEAL_MS = 2000;
+/** In turns: the AI's pick is seen landing before the colours show. */
+const LAND_MS = 650;
+/** The AI takes 10 seconds at most. Past this something broke, and the player must not be left waiting. */
+const STUCK_MS = 14000;
+const POLL_MS = 3000;
+const POLL_MAX = 60;
+
+interface ServerSide {
+  userId: number;
+  score?: number;
+  answers?: unknown[];
+  answerTimes?: number[];
+}
+const timeOf = (p?: ServerSide) =>
+  p?.answerTimes?.length && p.answerTimes.length === p.answers?.length ? p.answerTimes.reduce((a, b) => a + b, 0) : null;
+
+/**
+ * One head-to-head game, against a person or an AI player.
+ *
+ * Person vs person: both play the same questions at once, each at their own pace.
+ * Against an AI (`turns`): the player answers, then the AI takes its turn while
+ * the player watches, then both picks are shown together.
+ *
+ * Everything that happens on a question goes into `log`; the screens only read it.
+ */
+export function useFaceOff(match: StoredMatch) {
+  const { matchId } = match;
+  const questions = useMemo(() => match.questions ?? [], [match]);
+  const total = questions.length;
+  const myId = useMemo(getMyUserId, []);
+  const turns = match.ai?.turns;
+  const saved = isOver() ? match.finalScores : undefined;
+
+  const [phase, setPhase] = useState<"intro" | "playing" | "results">(saved ? "results" : "intro");
+  const [index, setIndex] = useState(0);
+  const [answered, setAnswered] = useState(false);
+  const [revealed, setRevealed] = useState(false);
+  const [timeLeft, setTimeLeft] = useState(QUESTION_SECONDS);
+  const [log, setLog] = useState<Log>(() => readLog(matchId));
+  const [myScore, setMyScore] = useState(saved?.p1 ?? 0);
+  const [theirScore, setTheirScore] = useState(saved?.p2 ?? 0);
+  const [theirCount, setTheirCount] = useState(0);
+  const [winnerId, setWinnerId] = useState<number | null>(saved?.winnerId ?? null);
+  const [seconds, setSeconds] = useState<[number | null, number | null]>(saved?.seconds ?? [null, null]);
+  const [leftEarly, setLeftEarly] = useState<"me" | "them" | undefined>(saved?.leftEarly);
+  const [offline, setOffline] = useState(false);
+  const [skipWait, setSkipWait] = useState(-1);
+
+  const question = questions[index];
+  const round = question ? log[question.id] : undefined;
+  const shownAt = useRef(Date.now());
+  const done = useRef(new Set<string>());
+  const here = useRef({ index, answered });
+  here.current = { index, answered };
+
+  useEffect(() => saveLog(matchId, log), [matchId, log]);
+  useEffect(() => onConnectionChange((connected) => setOffline(!connected)), []);
+
+  // ── What the server tells us, from the first moment ──────────────────────
+  useEffect(() => {
+    joinMatch(matchId);
+    const socket = getSocket();
+
+    const onRecorded = (d: AnswerRecordedPayload) => {
+      const correct = d.correct ?? d.isCorrect ?? false;
+      const points = d.pointsEarned ?? 0;
+      setMyScore((s) => s + points);
+      setLog((was) => {
+        const now = learn(was, d.questionId, "mine", { correct, points, seconds: d.answerSeconds }, d.correctAnswer);
+        const o = d.opponentAnswer;
+        return o ? learn(now, d.questionId, "theirs", { answer: asAnswer(o.answer), correct: o.correct, seconds: o.answerSeconds ?? undefined }) : now;
+      });
+    };
+
+    const onProgress = (d: OpponentProgressPayload) => {
+      // Sent to the whole room, so our own answers come back too.
+      if (myId !== null && Number(d.userId) === myId) return;
+      if (typeof d.score === "number") setTheirScore(d.score);
+      if (typeof d.answersCount === "number") setTheirCount((n) => Math.max(n, d.answersCount!));
+      if (d.questionId) {
+        setLog((was) => learn(was, d.questionId!, "theirs", { correct: d.correct, points: d.pointsEarned, seconds: d.answerSeconds, answer: asAnswer(d.answer) }));
+      }
+    };
+
+    const onEnded = (d: MatchEndedPayload) => {
+      const iAmFirst = d.player1UserId != null && myId !== null ? Number(d.player1UserId) === myId : match.challengerId === undefined || Number(match.challengerId) === myId;
+      const [mine, theirs] = iAmFirst ? [d.player1Score ?? 0, d.player2Score ?? 0] : [d.player2Score ?? 0, d.player1Score ?? 0];
+      const winner = d.winnerId != null ? Number(d.winnerId) : null;
+      const theirId = match.player2?.userId;
+      const times: [number | null, number | null] = [d.scores?.[String(myId)]?.answerSeconds ?? null, d.scores?.[String(theirId)]?.answerSeconds ?? null];
+      const left = d.reason === "forfeit" ? (winner === myId ? "them" : "me") : undefined;
+      setMyScore(mine);
+      setTheirScore(theirs);
+      setWinnerId(winner);
+      setSeconds(times);
+      setLeftEarly(left);
+      saveResult({ p1: mine, p2: theirs, winnerId: winner, seconds: times, leftEarly: left });
+      // On the last question, let its answer be seen first; `next` moves on.
+      const { index: i, answered: a } = here.current;
+      if (left || !a || i < total - 1) setPhase("results");
+    };
+
+    const onDisconnect = (reason: string) => {
+      if (reason === "io server disconnect") setPhase((p) => (p === "playing" ? "results" : p));
+    };
+    const onError = (e: { message?: string }) => console.error("[FaceOff] socket error:", e?.message);
+
+    const handlers = [
+      ["answer_recorded", onRecorded], ["opponent_progress", onProgress], ["match_ended", onEnded],
+      ["disconnect", onDisconnect], ["error", onError],
+    ] as const;
+    handlers.forEach(([event, fn]) => socket.on(event, fn as never));
+    return () => handlers.forEach(([event, fn]) => socket.off(event, fn as never));
+  }, [matchId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A refresh in the middle of a game in turns carries on where both sides are.
+  useEffect(() => {
+    if (!turns || isOver()) return;
+    getMatch(matchId).then(({ match: m }) => {
+      const sides = (m?.participants ?? []) as ServerSide[];
+      const me = sides.find((s) => Number(s.userId) === myId);
+      const ai = sides.find((s) => Number(s.userId) !== myId);
+      const mine = me?.answers?.length ?? 0;
+      if (mine === 0) return;
+      setMyScore(me?.score ?? 0);
+      setTheirScore(ai?.score ?? 0);
+      setTheirCount((n) => Math.max(n, ai?.answers?.length ?? 0));
+      if (mine >= total) setPhase("results");
+      else setIndex(mine);
+    }).catch(() => { /* a new game plays on regardless */ });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── One question ─────────────────────────────────────────────────────────
+  const theirTurn = !!turns && theirCount < index + (answered ? 1 : 0) && skipWait !== index;
+  const locked = theirTurn && !answered;
+
+  const next = useCallback(() => {
+    if (index >= total - 1) return setPhase("results");
+    setIndex(index + 1);
+    setAnswered(false);
+    setRevealed(false);
+    setTimeLeft(QUESTION_SECONDS);
+  }, [index, total]);
+
+  const answer = useCallback((value: string | null) => {
+    if (phase !== "playing" || !question || locked || done.current.has(question.id)) return;
+    done.current.add(question.id);
+    const took = value === null ? QUESTION_SECONDS : Math.min(QUESTION_SECONDS, (Date.now() - shownAt.current) / 1000);
+    setAnswered(true);
+    setLog((was) => learn(was, question.id, "mine", { answer: value, seconds: took }));
+    submitAnswer({ matchId, questionId: question.id, answer: value ?? "timeout", timeInSeconds: Math.floor(took), answerSeconds: took });
+  }, [phase, question, locked, matchId]);
+
+  const answerRef = useRef(answer);
+  answerRef.current = answer;
+  useEffect(() => {
+    if (phase !== "playing" || answered || locked) return;
+    shownAt.current = Date.now();
+    let left = QUESTION_SECONDS;
+    const timer = setInterval(() => {
+      left -= 1;
+      setTimeLeft(left);
+      if (left <= 0) {
+        clearInterval(timer);
+        answerRef.current(null);
+      }
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [phase, index, answered, locked]);
+
+  // The AI went quiet: the game goes on without it.
+  useEffect(() => {
+    if (phase !== "playing" || !theirTurn) return;
+    const timer = setTimeout(() => setSkipWait(index), STUCK_MS);
+    return () => clearTimeout(timer);
+  }, [phase, theirTurn, index]);
+
+  // Person vs person: the answer shows as soon as the server replies, and the game moves on after 2 seconds.
+  // In turns: both wait for the AI's pick.
+  const ready = answered && !theirTurn;
+  useEffect(() => {
+    if (!ready || phase !== "playing") return;
+    const timer = setTimeout(next, turns ? turns.revealMs : REVEAL_MS);
+    return () => clearTimeout(timer);
+  }, [ready, phase]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const recorded = ready && !!round?.correctAnswer;
+  useEffect(() => {
+    if (!recorded) return;
+    if (!turns) return setRevealed(true);
+    const timer = setTimeout(() => setRevealed(true), LAND_MS);
+    return () => clearTimeout(timer);
+  }, [recorded, turns]);
+
+  // ── The result: announced by the server, and checked until it is in ──────
+  useEffect(() => {
+    if (phase !== "results") return;
+    let tries = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    let open = true;
+    const check = () => {
+      tries += 1;
+      getMatch(matchId).then(({ match: m }) => {
+        if (!open || !m) return false;
+        const sides = (m.participants ?? []) as ServerSide[];
+        const me = sides.find((p) => Number(p.userId) === myId);
+        const them = sides.find((p) => Number(p.userId) !== myId);
+        if (me) setMyScore(me.score ?? 0);
+        if (them) {
+          setTheirScore(them.score ?? 0);
+          setTheirCount((n) => Math.max(n, them.answers?.length ?? 0));
+        }
+        if (m.winnerId == null) return false;
+        const winner = Number(m.winnerId);
+        const times: [number | null, number | null] = [timeOf(me), timeOf(them)];
+        // Settled with questions still unanswered: somebody left, and it wasn't the winner.
+        const unfinished = [me, them].some((p) => (p?.answers?.length ?? 0) < total);
+        const left = unfinished ? (winner === myId ? "them" : "me") : undefined;
+        setWinnerId(winner);
+        setSeconds(times);
+        setLeftEarly(left);
+        saveResult({ p1: me?.score ?? 0, p2: them?.score ?? 0, winnerId: winner, seconds: times, leftEarly: left });
+        return true;
+      }, () => false).then((settled) => {
+        if (!open || settled) return;
+        if (tries < POLL_MAX) timer = setTimeout(check, POLL_MS);
+        else setWinnerId((w) => w ?? -1); // never settled: go by the scores we have
+      });
+    };
+    check();
+    return () => {
+      open = false;
+      clearTimeout(timer);
+    };
+  }, [phase, matchId, myId]);
+
+  const won = winnerId === null ? null : winnerId > 0 && myId !== null ? winnerId === myId : myScore > theirScore;
+
+  // In turns the result is shown to both at once, so the scores hold still until then.
+  const hold = !!turns && phase === "playing" && answered && !revealed;
+  const held = (score: number, points = 0) => (hold ? score - points : score);
+
+  return {
+    phase, start: () => setPhase("playing"),
+    questions, index, total, question, round, log,
+    answered, revealed, locked, theirTurn, timeLeft, answer, inTurns: !!turns,
+    myScore: held(myScore, round?.mine?.points), theirScore: held(theirScore, round?.theirs?.points),
+    theirCount, offline, won, seconds, leftEarly,
+  };
+}

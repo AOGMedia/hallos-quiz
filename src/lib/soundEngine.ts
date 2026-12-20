@@ -1,5 +1,18 @@
 type SoundType = "click" | "start_challenge" | "win" | "loss" | "countdown" | "registered" | "bell";
 
+interface Tone {
+  hz: number;
+  /** Slide to this pitch. */
+  to?: number;
+  /** Seconds from now. */
+  at?: number;
+  secs?: number;
+  wave?: OscillatorType;
+  volume?: number;
+}
+
+const MUTED_KEY = "quiz-sound-off";
+
 class SoundEngine {
   private ctx: AudioContext | null = null;
   private bellLoopTimer: ReturnType<typeof setInterval> | null = null;
@@ -11,7 +24,38 @@ class SoundEngine {
     return this.ctx;
   }
 
+  get muted(): boolean {
+    return localStorage.getItem(MUTED_KEY) === "1";
+  }
+
+  set muted(off: boolean) {
+    localStorage.setItem(MUTED_KEY, off ? "1" : "0");
+  }
+
+  /** One plain note. Never throws: a browser without sound just stays quiet. */
+  tone({ hz, to, at = 0, secs = 0.14, wave = "triangle", volume = 0.13 }: Tone): void {
+    if (this.muted) return;
+    try {
+      const ctx = this.getCtx();
+      ctx.resume();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const start = ctx.currentTime + at;
+      osc.type = wave;
+      osc.frequency.setValueAtTime(hz, start);
+      if (to) osc.frequency.exponentialRampToValueAtTime(to, start + secs);
+      gain.gain.setValueAtTime(volume, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + secs);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + secs);
+    } catch {
+      /* no sound here */
+    }
+  }
+
   play(type: SoundType = "click"): void {
+    if (this.muted) return;
     const ctx = this.getCtx();
     ctx.resume();
 

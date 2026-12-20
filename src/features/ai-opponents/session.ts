@@ -1,5 +1,5 @@
 import { joinMatch } from "@/lib/socket/emitters";
-import type { AiLevel, AiMatchStart, AiOpponent } from "./api";
+import type { AiLevel, AiMatchStart, AiOpponent, AiTurns } from "./api";
 
 /**
  * What Gameplay needs to know about an AI game, kept in the same
@@ -12,6 +12,8 @@ export interface AiMatchInfo {
   level: AiLevel;
   categoryId: string;
   categoryName: string;
+  /** Set when the game is played in turns: the player answers, then the AI. */
+  turns?: AiTurns;
 }
 
 export interface RematchRequest {
@@ -38,6 +40,7 @@ export function enterAiMatch(start: AiMatchStart) {
     level: start.opponent.level,
     categoryId: start.category.id,
     categoryName: start.category.name,
+    turns: start.turns,
   };
   sessionStorage.removeItem("matchEnded");
   sessionStorage.setItem(

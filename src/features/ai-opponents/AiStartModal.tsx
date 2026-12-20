@@ -96,6 +96,14 @@ const AiStartModal = ({ opponent, initialCategoryId, onClose }: AiStartModalProp
     [start, opponent.key, navigate]
   );
 
+  // The same bell a person-vs-person challenge rings, from opening it until it's accepted or closed.
+  const ringing = stage === "pick" || stage === "starting";
+  useEffect(() => {
+    if (!ringing) return;
+    soundEngine.startBellLoop();
+    return () => soundEngine.stopBellLoop();
+  }, [ringing]);
+
   // A rematch starts at once.
   const startedRematch = useRef(false);
   useEffect(() => {

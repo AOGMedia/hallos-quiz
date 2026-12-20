@@ -44,6 +44,13 @@ export interface AiMatchStart {
   category: { id: string; name: string };
   questions: MatchQuestion[];
   opponent: AiOpponent;
+  /** Present when the game is played in turns (an older server leaves it out). */
+  turns?: AiTurns;
+}
+
+export interface AiTurns {
+  /** How long the right answer and the AI's pick stay up before the next question. */
+  revealMs: number;
 }
 
 export interface AiSummarySide {
@@ -127,7 +134,7 @@ export async function getAiOpponents(): Promise<AiOpponentsResponse> {
 }
 
 export async function startAiMatch(opponentKey: string, categoryId: string): Promise<AiMatchStart> {
-  const { data } = await apiClient.post("/api/quiz/ai/matches", { opponentKey, categoryId });
+  const { data } = await apiClient.post("/api/quiz/ai/matches", { opponentKey, categoryId, turns: true });
   const res = data.data as AiMatchStart;
   return { ...res, opponent: withAppAvatar(res.opponent) };
 }

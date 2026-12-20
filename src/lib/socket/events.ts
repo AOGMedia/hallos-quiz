@@ -19,12 +19,21 @@ export interface AnswerRecordedPayload {
   correctAnswer?: string;
   pointsEarned?: number;
   responseTime?: number;
+  /** How long the player took, as measured by the server. */
+  answerSeconds?: number;
+  /** What the other player picked, when they answered first. */
+  opponentAnswer?: { answer: string; correct: boolean; answerSeconds?: number | null };
 }
 
 export interface OpponentProgressPayload {
-  opponentId: string;
+  userId?: number;
+  questionId?: string;
   score: number;
-  answeredCorrectly: boolean;
+  pointsEarned?: number;
+  correct?: boolean;
+  answerSeconds?: number;
+  /** What they picked. Only sent once both players have answered the question. */
+  answer?: string;
   answersCount?: number;
   totalQuestions?: number;
 }
@@ -33,6 +42,10 @@ export interface MatchEndedPayload {
   winnerId: string;
   player1Score: number;
   player2Score: number;
+  player1UserId?: number;
+  player2UserId?: number;
+  scores?: Record<string, { answerSeconds?: number | null }>;
+  reason?: string;
   totalTime: number;
 }
 
