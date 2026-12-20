@@ -1,0 +1,39 @@
+/* The frame around every signed-in page: menu and top bar. The colours are set
+   here once, so every page inside matches the lobby and the game. */
+.shell, body:has(.shell) { /* body too: pop-up windows are drawn outside the frame */
+  --background: 227 64% 8.6%; --card: 227 56% 15%; --popover: 227 56% 15%;
+  --secondary: 228 53% 21.6%; --muted: 228 50% 24%; --muted-foreground: 227 42% 76%;
+  --border: 228 48% 24%; --input: 227 50% 18%; --sidebar-background: 227 66% 7%;
+}
+.shell {
+  --head: Outfit, Inter, system-ui, sans-serif;
+  display: flex; height: 100vh; height: 100dvh; background: hsl(var(--background)); color: #fff;
+}
+.shell-link { display: flex; align-items: center; gap: 12px; width: calc(100% - 14px); padding: 14px 20px; color: #a9b4dc; text-align: left; }
+.shell-link:hover { color: #fff; }
+.shell-link.on { background: #7c3aed; color: #fff; font: 700 17px/1.4 var(--head); clip-path: polygon(0 0, 100% 0, 94% 100%, 0 100%); }
+.shell-link:focus-visible { outline: 3px solid #fff; outline-offset: -4px; }
+.shell-burger { display: none; }
+.shell-top { display: flex; align-items: center; gap: 22px; padding: 14px 28px; }
+.shell-find { flex: 1; max-width: 340px; min-width: 0; display: flex; align-items: center; gap: 10px; margin-right: auto; padding: 0 14px; border-radius: 10px; background: #111a3c; color: #a9b4dc; }
+.shell-find:focus-within { box-shadow: 0 0 0 2px #b794ff; }
+.shell-find input { flex: 1; min-width: 0; height: 46px; background: none; border: 0; outline: 0; color: #fff; }
+.shell-find input::placeholder { color: #a9b4dc; opacity: 1; }
+.shell-stat { display: flex; align-items: baseline; gap: 6px; font-size: 15px; color: #a9b4dc; white-space: nowrap; }
+.shell-stat b { font: 800 20px/1 var(--head); color: #fff; font-variant-numeric: tabular-nums; }
+.shell-stat.mp b { color: #ffc53d; }
+.shell-me, .shell-bell { display: grid; place-items: center; width: 46px; height: 46px; flex: none; border-radius: 10px; overflow: hidden; background: #111a3c; }
+.shell-me { background: #5b2bb0; }
+.shell-me img { width: 100%; height: 100%; object-fit: cover; }
+.shell-me:hover, .shell-bell:hover { box-shadow: 0 0 0 2px #b794ff; }
+.shell-top button:focus-visible, .shell-burger:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+@media (max-width: 1023px) { .shell-stat.wins { display: none; } .shell-top { gap: 16px; } }
+@media (max-width: 767px) {
+  .shell-burger { position: fixed; top: 8px; left: 16px; z-index: 40; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; background: #111a3c; }
+  .shell-top { justify-content: flex-end; gap: 12px; min-height: 60px; padding: 8px 16px 8px 72px; }
+  .shell-find { display: none; }
+  .shell-me, .shell-bell { width: 44px; height: 44px; }
+  .shell-stat { font-size: 14px; gap: 5px; }
+  .shell-stat b { font-size: 18px; }
+}
+@media (max-width: 374px) { .shell-me { display: none; } }

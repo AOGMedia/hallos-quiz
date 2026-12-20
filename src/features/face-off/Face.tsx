@@ -1,4 +1,5 @@
 import { useState } from "react";
+import "./face.css";
 
 export interface Player {
   name: string;
@@ -6,10 +7,10 @@ export interface Player {
 }
 
 /** A player's picture, filling whatever frame it's in; their initial if it can't load. */
-const Face = ({ name, avatar, side }: Player & { side: "you" | "opp" }) => {
+const Face = ({ name, avatar, side, lazy }: Player & { side: "you" | "opp"; lazy?: boolean }) => {
   const [failed, setFailed] = useState<string>();
   return avatar && failed !== avatar ? (
-    <img className={`fo-face fo-${side}-bg`} src={avatar} alt="" decoding="async" onError={() => setFailed(avatar)} />
+    <img className={`fo-face fo-${side}-bg`} src={avatar} alt="" decoding="async" loading={lazy ? "lazy" : undefined} onError={() => setFailed(avatar)} />
   ) : (
     <span className={`fo-initial fo-${side}-bg`} aria-hidden="true">{name.trim().charAt(0).toUpperCase() || "?"}</span>
   );
