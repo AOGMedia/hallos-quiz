@@ -1,0 +1,150 @@
+/* Invites: the page a friend opens, the window you send them from, and the
+   small messages about them. Builds on lobby.css (.lb). Movement is transform
+   and opacity only. */
+.iv { min-height: 100vh; min-height: 100dvh; background: #080e24; overflow-x: clip; }
+.iv h1 { font: 800 clamp(38px, 5.2vw, 68px)/1.05 var(--head); text-wrap: balance; overflow-wrap: anywhere; }
+.iv h1.long { font-size: clamp(28px, 3.7vw, 50px); }
+.iv .lb-btn.main { min-height: 62px; padding-inline: 34px; font-size: 21px; }
+.iv-link { min-height: 44px; color: var(--soft); font-weight: 600; }
+.iv-link:hover { color: #fff; }
+
+/* You and them */
+.iv-stage { position: relative; display: grid; grid-template-columns: 1fr 1fr; height: clamp(270px, 47vh, 600px); }
+.iv .iv-logo { position: absolute; z-index: 2; left: 50%; top: 18px; height: 28px; transform: translateX(-50%); }
+.iv-half { position: relative; overflow: hidden; }
+.iv-half::before { content: ""; position: absolute; inset: 0; background: url("@/assets/chalk.webp") 40% 10% / 900px; opacity: .16; }
+.iv-half.l { background: #5b2bb0; clip-path: polygon(0 0, 100% 0, 86% 100%, 0 100%); margin-right: -7%; }
+.iv-half.r { background: #b65a22; clip-path: polygon(14% 0, 100% 0, 100% 100%, 0 100%); margin-left: -7%; }
+.iv-half .pic { position: absolute; inset: 7% 0 0; animation: iv-left .5s cubic-bezier(.2, .9, .2, 1); }
+.iv-half.r .pic { animation-name: iv-right; }
+.iv-half .fo-face { object-fit: contain; object-position: 50% 100%; background: none; }
+.iv-half .fo-initial { padding-bottom: 60px; font-size: clamp(80px, 20vh, 220px); background: none; }
+.iv-half.away .pic { filter: saturate(.25) brightness(.72); }
+.iv-someone { width: 100%; height: 100%; }
+.iv-half .name { position: absolute; bottom: 34px; max-width: 78%; font: 800 clamp(24px, 3.4vw, 46px)/1.15 var(--head); }
+.iv-half.l .name { left: 0; padding: 9px 40px 11px 36px; background: var(--you); clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
+.iv-half.r .name { right: 0; padding: 9px 36px 11px 40px; background: var(--opp); color: var(--opp-ink); text-align: right; clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%); }
+.iv-half small { display: flex; align-items: center; justify-content: flex-end; gap: 7px; font: 600 15px/1.35 Inter, sans-serif; }
+.iv-half small.on::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #0b6b39; }
+.iv-stage.wait .iv-half { background: #111a3c; animation: lb-wait 1s ease-in-out infinite alternate; }
+
+/* What it's for, and what to do */
+.iv-say { display: grid; grid-template-columns: minmax(0, 1fr) minmax(290px, auto); gap: 26px 50px; align-items: center; max-width: 1160px; margin: auto; padding: 30px 28px 34px; }
+.iv-say .p { max-width: 54ch; margin-top: 12px; color: var(--soft); font-size: 19px; }
+.iv-do { display: grid; gap: 10px; text-align: center; }
+/* What happens to their points comes right after the button that does it. */
+.iv-do .iv-link { order: 1; }
+.iv-do .n { max-width: 34ch; margin: auto; color: var(--soft); font-size: 15px; }
+.iv-terms { grid-column: 1 / -1; order: -1; display: grid; grid-template-columns: 1fr 1fr 1.25fr; margin: 0 8px; }
+.iv-terms.two { grid-template-columns: 1fr 1fr; }
+.iv-terms div { margin: 0 3px; padding: 13px 26px 15px; background: var(--panel); transform: skewX(-8deg); }
+.iv-terms div > * { transform: skewX(8deg); }
+.iv-terms dt { color: var(--soft); font-size: 15px; }
+.iv-terms dd { font: 800 clamp(22px, 2.7vw, 34px)/1.15 var(--head); overflow-wrap: anywhere; }
+.iv-terms .g { background: var(--gold); color: #1c1402; }
+.iv-terms .g dt { color: #4a3706; }
+
+.iv-solo { position: relative; display: grid; place-content: center; justify-items: center; gap: 10px; padding: 70px 18px 40px; text-align: center; }
+.iv-solo .art { width: min(300px, 74vw); margin-bottom: 14px; }
+.iv-solo h1 { font-size: clamp(34px, 5vw, 56px); }
+.iv-solo p { max-width: 44ch; margin-bottom: 18px; color: var(--soft); font-size: 18px; }
+
+/* The window to invite from */
+.lb-duo .iv-someone { position: absolute; inset: 8% 0 0; height: 92%; }
+.lb-half.empty { background: #b65a22; }
+.lb-badge { position: absolute; z-index: 1; left: 50%; top: 16px; padding: 6px 18px 7px; background: var(--gold); color: #1c1402; font: 800 19px/1.1 var(--head); white-space: nowrap; transform: translateX(-50%) skewX(-10deg); }
+.lb-tabs.iv-tabs { margin: 18px 0 20px; }
+.iv-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 22px; }
+.iv-kinds button { display: grid; align-content: start; gap: 3px; padding: 14px 16px 16px; border-radius: 12px; background: var(--key); text-align: left; transition: background .12s; }
+.iv-kinds b { font: 800 20px/1.2 var(--head); }
+.iv-kinds span { color: var(--soft); font-size: 15px; line-height: 1.35; }
+.iv-kinds [aria-pressed=true] { background: #fff; color: #0a1230; }
+.iv-kinds [aria-pressed=true] span { color: #414d7e; }
+@media (hover: hover) { .iv-kinds [aria-pressed=false]:hover { background: #233269; } }
+.lb-part .iv-own { width: 128px; }
+.iv-own input { height: 44px; font-weight: 600; }
+.iv-gap { margin-bottom: 16px; }
+.iv-send { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; }
+.lb-btn.main.iv-wa { grid-column: 1 / -1; min-height: 62px; background: #25d366; color: #04210f; box-shadow: 0 6px 0 #128a41; font-size: 21px; }
+.iv-wa svg { width: 26px; height: 26px; }
+.iv-wa svg:not(.animate-spin) { fill: currentColor; }
+.iv-hand { margin-top: 16px; }
+.iv-fine { margin-top: 16px; color: var(--soft); font-size: 15px; text-align: center; }
+.iv-list li { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.iv-list li:last-child { border: 0; }
+.iv-list b { align-self: end; font: 700 18px/1.25 var(--head); overflow-wrap: anywhere; }
+.iv-list small { grid-column: 1; align-self: start; color: var(--soft); font-size: 14px; }
+.iv-list span { grid-area: 1 / 2 / 3; display: grid; justify-items: end; font-size: 15px; font-weight: 600; }
+.iv-list em { color: #1fbf6b; font-style: normal; }
+.iv-list i { color: var(--soft); font-style: normal; }
+.iv-list button { min-width: 44px; min-height: 44px; text-align: right; text-decoration: underline; }
+.iv-pages { margin-top: 16px; }
+.iv-wait { display: grid; gap: 12px; }
+.iv-wait i { height: 52px; border-radius: 10px; background: var(--panel); animation: lb-wait 1.2s ease-in-out infinite alternate; }
+
+/* A small message at the bottom of any page */
+.iv-pop { position: fixed; z-index: 45; left: 0; right: 0; bottom: max(24px, env(safe-area-inset-bottom)); display: flex; align-items: stretch; width: fit-content; max-width: min(520px, calc(100vw - 32px)); min-height: 74px; margin: auto; overflow: hidden; border-radius: 12px; animation: iv-up .3s cubic-bezier(.2, 1.1, .3, 1); }
+.lb.iv-pop { background: #fff; color: #0a1230; }
+.iv-pop .pic { position: relative; flex: none; width: 78px; overflow: hidden; background: var(--opp); clip-path: polygon(0 0, 100% 0, 84% 100%, 0 100%); }
+.iv-pop .pic > * { position: absolute; inset: 0; }
+.iv-pop .fo-initial { font-size: 34px; color: #fff; }
+.iv-pop .pic .iv-someone { inset: 8px 0 0; height: calc(100% - 8px); }
+.iv-pop p { flex: 1; align-self: center; padding: 8px 14px 8px 6px; line-height: 1.3; }
+.iv-pop b { display: block; font: 800 19px/1.2 var(--head); }
+.iv-pop button { flex: none; }
+.iv-pop .go { padding: 0 18px; background: var(--you); color: #fff; font: 800 17px/1 var(--head); }
+.iv-pop .go:disabled { opacity: .6; }
+.iv-pop .x { display: grid; place-items: center; width: 44px; color: #414d7e; }
+.lb.iv-pop button:focus-visible { outline-color: #0a1230; outline-offset: -4px; }
+
+@media (max-width: 820px) {
+  .iv-stage { height: clamp(220px, 44vh, 420px); }
+  .iv-half::before { background-size: 560px; }
+  .iv-half .name { bottom: 22px; max-width: 92%; font-size: 22px; }
+  .iv-half.l .name { padding: 6px 24px 8px 18px; }
+  .iv-half.r .name { padding: 6px 18px 8px 24px; }
+  .iv-half small { font-size: 13px; }
+  .iv .iv-logo { top: 12px; height: 22px; }
+  .iv-say { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 20px 16px 26px; }
+  .iv h1 { font-size: clamp(32px, 9.6vw, 46px); }
+  .iv h1.long { font-size: clamp(23px, 7vw, 36px); }
+  .iv-say .p { margin-top: 8px; font-size: 17px; }
+  .iv-terms { order: 0; grid-template-columns: 1fr 1fr; gap: 6px 0; margin: 0 6px; }
+  .iv-terms div { padding: 9px 16px 11px; }
+  .iv-terms:not(.two) .g { grid-column: 1 / -1; }
+  .iv-terms dt { font-size: 14px; }
+  .iv-terms dd { font-size: 22px; }
+  .iv-terms:not(.two) .g dd { font-size: 30px; }
+  .lb-badge { padding: 5px 13px 6px; font-size: 16px; }
+  .iv-kinds button { padding: 12px 13px 14px; }
+  .iv-kinds span { font-size: 14px; }
+  .iv-send .lb-btn:not(.main) { padding-inline: 8px; font-size: 16px; }
+}
+@media (max-width: 820px) and (max-height: 700px) {
+  .iv-stage { height: 184px; }
+  .iv-half .pic { top: 36px; }
+  .iv-half .name { bottom: 8px; padding-block: 4px 5px; font-size: 17px; }
+  .iv-half small { line-height: 1.2; }
+  .iv-say { gap: 13px; padding-top: 14px; }
+  .iv h1 { font-size: 30px; }
+  .iv h1.long { font-size: 23px; }
+  .iv-half .fo-initial { padding-bottom: 40px; font-size: 76px; }
+  .iv-say .p { font-size: 16px; }
+  .iv-terms div { padding: 6px 14px 8px; }
+  .iv-terms dd, .iv-terms:not(.two) .g dd { font-size: 20px; }
+  .iv-terms:not(.two) .g { display: flex; align-items: center; justify-content: space-between; }
+}
+@media (max-width: 374px) {
+  .iv-kinds b { font-size: 17px; }
+  .iv-send .lb-btn:not(.main) { gap: 6px; font-size: 14px; }
+  .iv .lb-btn.main, .lb-btn.main.iv-wa { padding-inline: 14px; font-size: 19px; }
+  .iv-terms div { padding-inline: 12px; }
+  .iv-terms dd, .iv-terms.two dd { font-size: 18px; }
+  .iv-pop .pic { display: none; }
+  .iv-pop p { padding-left: 16px; }
+  .iv-pop .go { padding: 0 12px; font-size: 16px; }
+}
+@keyframes iv-left { from { transform: translateX(-40%); opacity: 0; } }
+@keyframes iv-right { from { transform: translateX(40%); opacity: 0; } }
+@keyframes iv-up { from { transform: translateY(140%); } }
+@media (prefers-reduced-motion: reduce) { .iv-pop { animation-duration: .01ms; } }

@@ -38,7 +38,7 @@ import type {
  * on the standings page), but it must not outlive the tournament, or a later
  * `round_started` from an event we've left drags us back into gameplay.
  *
- * Self-contained on purpose, same reasoning as InviteNotifications: it
+ * Self-contained on purpose, same reasoning as InvitePops: it
  * registers raw socket listeners directly (not the shared on/off helpers in
  * events.ts) so it can't collide with any component-local listener for the
  * same event name — e.g. Lobby.tsx's own `challenge_accepted` handler, which

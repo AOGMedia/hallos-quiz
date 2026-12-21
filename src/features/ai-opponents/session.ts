@@ -18,7 +18,8 @@ export interface AiMatchInfo {
 
 export interface RematchRequest {
   opponentKey: string;
-  categoryId: string;
+  /** Left out to let the player pick one first. */
+  categoryId?: string;
 }
 
 const myId = (): number | null => {

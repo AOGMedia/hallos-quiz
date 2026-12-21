@@ -8,6 +8,10 @@ interface ChallengeSheetProps {
   label: string;
   me?: Player;
   opponent: Player;
+  /** Shown in place of the opponent's face, when we don't know who it will be. */
+  opponentPicture?: ReactNode;
+  /** A short label over the two of them. */
+  badge?: ReactNode;
   /** Shows the X and lets Escape close it. Leave out while it must stay open. */
   onClose?: () => void;
   /** Also close on a tap outside. */
@@ -16,7 +20,7 @@ interface ChallengeSheetProps {
 }
 
 /** The frame around every step of a challenge: you and them at the top, the step below. */
-const ChallengeSheet = ({ label, me, opponent, onClose, closeOutside, children }: ChallengeSheetProps) => {
+const ChallengeSheet = ({ label, me, opponent, opponentPicture, badge, onClose, closeOutside, children }: ChallengeSheetProps) => {
   const card = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   useEffect(() => {
@@ -47,10 +51,11 @@ const ChallengeSheet = ({ label, me, opponent, onClose, closeOutside, children }
             <Face name={me?.name || "You"} avatar={me?.avatar} side="you" />
             <div className="lb-plate"><h2>You</h2></div>
           </div>
-          <div className="lb-half r">
-            <Face name={opponent.name} avatar={opponent.avatar} side="opp" />
+          <div className={`lb-half r${opponentPicture ? " empty" : ""}`}>
+            {opponentPicture ?? <Face name={opponent.name} avatar={opponent.avatar} side="opp" />}
             <div className="lb-plate"><h2 className="lb-cut">{opponent.name}</h2></div>
           </div>
+          {badge && <span className="lb-badge">{badge}</span>}
         </div>
         <div className="lb-body">{children}</div>
       </div>

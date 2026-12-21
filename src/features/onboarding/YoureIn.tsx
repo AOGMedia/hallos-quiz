@@ -11,11 +11,13 @@ interface YoureInProps {
   name: string;
   avatar: string;
   mp: number;
-  onLobby: () => void;
+  /** What the button says. */
+  next: string;
+  onNext: () => void;
 }
 
 /** The new player joins the line-up, and their free points count up. */
-const YoureIn = ({ name, avatar, mp, onLobby }: YoureInProps) => {
+const YoureIn = ({ name, avatar, mp, next, onNext }: YoureInProps) => {
   const [count, setCount] = useState(0);
 
   useEffect(() => {
@@ -41,7 +43,7 @@ const YoureIn = ({ name, avatar, mp, onLobby }: YoureInProps) => {
             <h1>You're in, <span className={name.length > 13 ? "long" : ""}>{name}</span></h1>
             <p className="mp lb-num" aria-label={`${formatMP(mp)} MP to play with`}>{formatMP(count)} MP to play with</p>
           </div>
-          <div className="do"><button type="button" className="lb-btn main" onClick={onLobby} autoFocus>Find someone to play</button></div>
+          <div className="do"><button type="button" className="lb-btn main" onClick={onNext} autoFocus>{next}</button></div>
         </div>
       </main>
     </div>

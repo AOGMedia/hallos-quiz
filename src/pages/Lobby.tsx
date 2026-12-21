@@ -7,7 +7,7 @@ import ChallengeModal from "@/components/modals/ChallengeModal";
 import ChallengeStatusModal from "@/components/modals/ChallengeStatusModal";
 import ChallengeBoardTab from "@/components/lobby/ChallengeBoardTab";
 import LiveMatchesPanel from "@/components/lobby/LiveMatchesPanel";
-import InviteFriendModal from "@/components/invite/InviteFriendModal";
+import InviteSheet from "@/features/invite/InviteSheet";
 import { soundEngine } from "@/lib/soundEngine";
 import { useLobbyPlayers } from "@/hooks/useLobbyPlayers";
 import { useCreateChallenge, useAcceptChallenge, useDeclineChallenge, useCancelChallenge, useActiveMatch, useChallenges } from "@/hooks/useChallenge";
@@ -73,6 +73,17 @@ const Lobby = () => {
     const opponent = aiData.opponents.find((o) => o.key === rematch.opponentKey);
     if (opponent) setAiTarget({ opponent, categoryId: rematch.categoryId });
   }, [location.state, location.pathname, aiData, navigate]);
+
+  // "Challenge" on the message that a friend joined lands here with who to challenge.
+  useEffect(() => {
+    const friend = (location.state as { challenge?: Pick<LobbyPlayer, "userId" | "nickname" | "avatarUrl"> } | null)?.challenge;
+    if (!friend) return;
+    navigate(location.pathname, { replace: true, state: null });
+    if (modalState !== "none") return; // already busy with another challenge
+    setSelectedPlayer({ ...friend, wins: 0, losses: 0, winRate: 0 });
+    setModalState("challenge");
+    soundEngine.startBellLoop();
+  }, [location.state, location.pathname, modalState, navigate]);
 
   const { data, isLoading } = useLobbyPlayers(page);
   const { mutate: createChallenge, isPending: isCreatingChallenge } = useCreateChallenge();
@@ -508,7 +519,7 @@ const Lobby = () => {
       )}
 
       {showInviteModal && (
-        <InviteFriendModal onClose={() => setShowInviteModal(false)} />
+        <InviteSheet me={me} onClose={() => setShowInviteModal(false)} />
       )}
 
       {modalState === "challenge" && selectedPlayer && (

@@ -15,8 +15,7 @@ import Guide from "./pages/Guide";
 import Chat from "./pages/Chat";
 import CampaignQuiz from "./pages/CampaignQuiz";
 import InviteLanding from "./pages/InviteLanding";
-import PendingInviteWatcher from "./components/invite/PendingInviteWatcher";
-import InviteNotifications from "./components/invite/InviteNotifications";
+import InvitePops from "./features/invite/InvitePops";
 import TournamentWatcher from "./components/tournament/TournamentWatcher";
 import TournamentGameplay from "./pages/TournamentGameplay";
 import NotFound from "./pages/NotFound";
@@ -78,10 +77,9 @@ const App = () => (
         <Route path="*" element={<NotFound />} />
       </Routes>
 
-      {/* Self-contained; no-op without a JWT. PendingInviteWatcher/InviteNotifications
-          never navigate on their own; TournamentWatcher does (round/match start). */}
-      <PendingInviteWatcher />
-      <InviteNotifications />
+      {/* Self-contained; no-op without a JWT. InvitePops never
+          navigates on its own; TournamentWatcher does (round/match start). */}
+      <InvitePops />
       <TournamentWatcher />
     </BrowserRouter>
   </TooltipProvider>
