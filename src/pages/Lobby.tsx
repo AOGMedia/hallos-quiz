@@ -93,7 +93,7 @@ const Lobby = () => {
 
   // Enable polling for active match ONLY when in waiting state (challenger waiting for opponent)
   const isPollingForMatch = modalState === "waiting";
-  const { data: activeMatchData } = useActiveMatch({ enabled: isPollingForMatch });
+  const { data: activeMatchData } = useActiveMatch({ enabled: isPollingForMatch, waitingFor: challengeId });
 
   // Clean stale match data on Lobby mount — prevents zombie redirects
   useEffect(() => {
@@ -219,19 +219,16 @@ const Lobby = () => {
     if (!match.questions || match.questions.length === 0) return;
     if (!match.matchId) return;
 
-    // CRITICAL: Only act on this match if it corresponds to the challenge we just created.
-    // This prevents ghost redirects from old/unrelated matches.
-    // In this backend, matchId === challengeId, so compare against our tracked challenge.
-    const currentChallengeId = activeChallengeIdRef.current;
-    if (currentChallengeId && match.matchId !== currentChallengeId) {
-      return; // Not our match — ignore
-    }
+    // CRITICAL: Only act on the challenge we just created (its match has the same id).
+    // Until its id is known, no match can be ours: it would be an old one.
+    if (!challengeId || match.matchId !== challengeId) return;
 
     // Never start a match we can't name a real opponent for. This used to fall
     // back to `{ name: "Opponent", avatar: "" }`, which put the player into a
     // real, wagered game against nobody — no answers could ever arrive from
     // "them", so it hung until the AFK/forfeit sweep resolved it.
-    if (!match.challenger?.userId) {
+    const { opponent } = match;
+    if (!opponent?.userId) {
       console.warn("[Lobby] Match arrived without a real opponent — not starting", match.matchId);
       return;
     }
@@ -244,14 +241,14 @@ const Lobby = () => {
     sessionStorage.setItem("currentMatch", JSON.stringify({
       matchId: match.matchId,
       player1: { name: userProfile.nickname, avatar: userProfile.avatar },
-      player2: { userId: match.challenger.userId, name: match.challenger.nickname, avatar: match.challenger.avatarUrl },
+      player2: { userId: opponent.userId, name: opponent.nickname, avatar: opponent.avatarUrl },
       questions: match.questions,
       challengerId: match.challengerId,
     }));
 
     joinMatch(match.matchId);
     setTimeout(() => navigate("/game"), 800);
-  }, [activeMatchData, isPollingForMatch, navigate, userProfile]);
+  }, [activeMatchData, isPollingForMatch, challengeId, navigate, userProfile]);
 
   const players = (data?.players ?? []).filter((p) =>
     searchQuery === "" || p.nickname.toLowerCase().includes(searchQuery.toLowerCase())
