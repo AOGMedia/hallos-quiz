@@ -109,11 +109,36 @@ describe("against an AI player", { timeout: 20000 }, () => {
     expect(has("10")).toBe(true); // a full clock
   });
 
-  it("never leaves the player stuck if the AI goes quiet", async () => {
+  it("counts down the AI's short turn clock while it chooses", async () => {
+    await play(aiGame);
+    fireEvent.click(option("one"));
+    expect(screen.getByRole("timer", { name: "Kemi has 5 seconds left" })).toBeInTheDocument();
+    await tick(2000);
+    expect(screen.getByRole("timer", { name: "Kemi has 3 seconds left" })).toBeInTheDocument();
+  });
+
+  it("a lost AI pick is fetched from the server, so the game never moves on without it", async () => {
+    await play(aiGame);
+    // What the server says once asked: the AI did answer, its message just never arrived.
+    wire.getMatch.mockClear().mockResolvedValue({ success: true, match: { status: "active", participants: [{ userId: ME, score: 8, answers: [1] }, { userId: AI, score: 6, answers: [1] }] } });
+    fireEvent.click(option("one"));
+    server("answer_recorded", { questionId: "q0", correct: true, correctAnswer: "a", pointsEarned: 8 });
+    await tick(5000);
+    expect(has("2 + 2?")).toBe(true); // still waiting for the pick: no skipping ahead
+    await tick(2100);
+    expect(wire.getMatch).toHaveBeenCalled();
+    await tick(REVEAL + 100);
+    expect(has("3 + 3?")).toBe(true);
+  });
+
+  it("never leaves the player stuck if even the server can't say", async () => {
+    wire.getMatch.mockRejectedValue(new Error("offline"));
     await play(aiGame);
     fireEvent.click(option("one"));
     server("answer_recorded", { questionId: "q0", correct: true, correctAnswer: "a", pointsEarned: 8 });
-    await tick(14100);
+    await tick(20000);
+    expect(has("2 + 2?")).toBe(true);
+    for (let i = 0; i < 10; i++) await tick(3000);
     await tick(REVEAL + 100);
     expect(has("3 + 3?")).toBe(true);
   });

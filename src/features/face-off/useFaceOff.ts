@@ -12,8 +12,12 @@ export const QUESTION_SECONDS = 10;
 const REVEAL_MS = 2000;
 /** In turns: the AI's pick is seen landing before the colours show. */
 const LAND_MS = 650;
-/** The AI takes 10 seconds at most. Past this something broke, and the player must not be left waiting. */
-const STUCK_MS = 14000;
+/** In turns the AI has a short clock of its own (the server keeps to it: quizBots brain/pacing.js TURN_CLOCK_MS). */
+export const AI_TURN_SECONDS = 5;
+/** The AI's pick should be in by now: ask the server where it is, rather than leaving it behind. */
+const CHECK_AFTER_MS = 7000;
+/** Never trapped: if even the server can't say, the game goes on (the server settles it at the end). */
+const GIVE_UP_MS = 45000;
 const POLL_MS = 3000;
 const POLL_MAX = 60;
 
@@ -180,12 +184,52 @@ export function useFaceOff(match: StoredMatch) {
     return () => clearInterval(timer);
   }, [phase, index, answered, locked]);
 
-  // The AI went quiet: the game goes on without it.
+  // The AI's turn clock, counted down while the player watches it choose.
+  const aiChoosing = theirTurn && answered;
+  const [theirLeft, setTheirLeft] = useState(AI_TURN_SECONDS);
+  useEffect(() => {
+    if (phase !== "playing" || !aiChoosing) return;
+    let left = AI_TURN_SECONDS;
+    setTheirLeft(left);
+    const timer = setInterval(() => {
+      left = Math.max(0, left - 1);
+      setTheirLeft(left);
+      if (left === 0) clearInterval(timer);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [phase, aiChoosing, index]);
+
+  // The AI's pick is late (a lost message, a slow moment): ask the server instead
+  // of moving on without it, so the two sides never drift apart.
   useEffect(() => {
     if (phase !== "playing" || !theirTurn) return;
-    const timer = setTimeout(() => setSkipWait(index), STUCK_MS);
-    return () => clearTimeout(timer);
-  }, [phase, theirTurn, index]);
+    const began = Date.now();
+    let open = true;
+    let timer: ReturnType<typeof setTimeout>;
+    const check = () => {
+      getMatch(matchId)
+        .then(({ match: m }) => {
+          if (!open || !m) return;
+          if (m.status && m.status !== "active") return setPhase("results");
+          const them = ((m.participants ?? []) as ServerSide[]).find((p) => Number(p.userId) !== myId);
+          if (them) {
+            setTheirScore(them.score ?? 0);
+            setTheirCount((n) => Math.max(n, them.answers?.length ?? 0));
+          }
+        })
+        .catch(() => { /* asked again below */ })
+        .finally(() => {
+          if (!open) return;
+          if (Date.now() - began >= GIVE_UP_MS) setSkipWait(index);
+          else timer = setTimeout(check, POLL_MS);
+        });
+    };
+    timer = setTimeout(check, CHECK_AFTER_MS);
+    return () => {
+      open = false;
+      clearTimeout(timer);
+    };
+  }, [phase, theirTurn, index, matchId, myId]);
 
   // Person vs person: the answer shows as soon as the server replies, and the game moves on after 2 seconds.
   // In turns: both wait for the AI's pick.
@@ -255,7 +299,7 @@ export function useFaceOff(match: StoredMatch) {
   return {
     phase, start: () => setPhase("playing"),
     questions, index, total, question, round, log,
-    answered, revealed, locked, theirTurn, timeLeft, answer, inTurns: !!turns,
+    answered, revealed, locked, theirTurn, timeLeft, answer, inTurns: !!turns, aiChoosing, theirLeft,
     myScore: held(myScore, round?.mine?.points), theirScore: held(theirScore, round?.theirs?.points),
     theirCount, offline, won, seconds, leftEarly,
   };

@@ -137,12 +137,22 @@ const FaceOffBoard = ({ game, me, them, isAI, onForfeit }: FaceOffBoardProps) =>
             <h1 className={question.questionText.length > 90 ? "long" : ""}>{question.questionText}</h1>
           </div>
 
-          <div className={`fo-clock ${hot ? "hot" : ""}`} role="timer" aria-label={`${timeLeft} seconds left`}>
-            <div>
-              <i key={`${question.id}-${locked}`} className={locked ? "" : "run"} style={{ animationPlayState: answered ? "paused" : "running" }} />
+          {game.aiChoosing ? (
+            // The AI's turn: its own short clock, in its colour, so the wait always has an end in sight.
+            <div className="fo-clock opp" role="timer" aria-label={`${them.name} has ${game.theirLeft} seconds left`}>
+              <div>
+                <i key={`${question.id}-ai`} className="run" />
+              </div>
+              <b className="fo-num">{game.theirLeft}</b>
             </div>
-            <b className="fo-num">{timeLeft}</b>
-          </div>
+          ) : (
+            <div className={`fo-clock ${hot ? "hot" : ""}`} role="timer" aria-label={`${timeLeft} seconds left`}>
+              <div>
+                <i key={`${question.id}-${locked}`} className={locked ? "" : "run"} style={{ animationPlayState: answered ? "paused" : "running" }} />
+              </div>
+              <b className="fo-num">{timeLeft}</b>
+            </div>
+          )}
 
           <Answers
             key={question.id}

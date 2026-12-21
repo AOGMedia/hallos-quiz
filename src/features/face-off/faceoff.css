@@ -82,6 +82,10 @@
 .fo-clock b { width: 1.5em; text-align: right; font: 800 24px/1 var(--head); }
 .fo-clock.hot i { background: var(--no); }
 .fo-clock.hot b { color: #ff8286; animation: fo-beat 1s infinite; }
+/* The AI's turn: its own short clock, in its colour. */
+.fo-clock.opp i { background: var(--opp); }
+.fo-clock.opp i.run { animation-duration: 5s; }
+.fo-clock.opp b { color: var(--opp); }
 .fo-opts { position: relative; display: grid; gap: 12px; }
 @media (min-width: 600px) { .fo-opts { grid-template-columns: 1fr 1fr; } }
 /* The right-hand gutter is always reserved for the two faces, so nothing ever moves when they land. */
@@ -214,5 +218,6 @@
 @media (prefers-reduced-motion: reduce) {
   .fo *, .fo *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
   .fo .fo-clock i.run { animation-duration: 10s !important; }
+  .fo .fo-clock.opp i.run { animation-duration: 5s !important; }
   .fo-bit { display: none; }
 }
