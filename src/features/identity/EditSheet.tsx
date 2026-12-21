@@ -3,7 +3,9 @@ import { Lock, X } from "lucide-react";
 import Face from "@/features/face-off/Face";
 import { useNicknameCheck, useUpdateQuizProfile } from "@/hooks/useQuizProfile";
 import { DICEBEAR_STYLES, type DiceBearStyle, type QuizProfile } from "@/lib/api/quizProfile";
-import { daysUntilNicknameChange, NICKNAME_RULE, pictureChoices, styleOf } from "./identity";
+import { daysUntilNicknameChange, NICKNAME_RULE, pictureChoices, STYLE_NAMES, styleOf, withCurrent } from "./identity";
+import Picture from "./Picture";
+import PictureBrowser from "./PictureBrowser";
 
 interface EditSheetProps {
   profile: QuizProfile & { nicknameChangedAt?: string | null };
@@ -17,6 +19,9 @@ const EditSheet = ({ profile, onClose, onSaved }: EditSheetProps) => {
   const [nickname, setNickname] = useState(profile.nickname);
   const [style, setStyle] = useState<DiceBearStyle>(styleOf(profile.avatarUrl));
   const [avatar, setAvatar] = useState(profile.avatarUrl);
+  const [browsing, setBrowsing] = useState(false);
+  const behind = useRef(false); // the character window is on top, so Escape is for that one
+  behind.current = browsing;
 
   const lockedDays = daysUntilNicknameChange(profile.nicknameChangedAt);
   const changed = nickname.trim() !== profile.nickname;
@@ -24,7 +29,10 @@ const EditSheet = ({ profile, onClose, onSaved }: EditSheetProps) => {
   const { data: check, isFetching } = useNicknameCheck(changed && valid && !lockedDays ? nickname.trim() : "");
   const { mutate: save, isPending, error } = useUpdateQuizProfile(profile.userId);
 
-  const choices = useMemo(() => pictureChoices(nickname.trim() || profile.nickname, style), [nickname, style, profile.nickname]);
+  const choices = useMemo(() => {
+    const offered = pictureChoices(nickname.trim() || profile.nickname, style);
+    return styleOf(avatar) === style ? withCurrent(offered, avatar) : offered;
+  }, [nickname, style, avatar, profile.nickname]);
 
   const hint = lockedDays
     ? null
@@ -45,7 +53,7 @@ const EditSheet = ({ profile, onClose, onSaved }: EditSheetProps) => {
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     card.current?.focus({ preventScroll: true });
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !behind.current && onClose();
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("keydown", onKey);
@@ -89,7 +97,7 @@ const EditSheet = ({ profile, onClose, onSaved }: EditSheetProps) => {
               </>
             )}
 
-            <h3>Picture</h3>
+            <div className="pb-head"><h3>Picture</h3><button type="button" className="pb-open" onClick={() => setBrowsing(true)}>Browse all</button></div>
             <div className="lb-chips idn-styles" role="group" aria-label="Picture style">
               {DICEBEAR_STYLES.map((s) => (
                 <button type="button" key={s} className="lb-chip" aria-pressed={style === s} onClick={() => setStyle(s)}>
@@ -100,7 +108,7 @@ const EditSheet = ({ profile, onClose, onSaved }: EditSheetProps) => {
             <div className="idn-faces" role="group" aria-label="Pictures">
               {choices.map((url, i) => (
                 <button type="button" key={url} aria-pressed={avatar === url} aria-label={`Picture ${i + 1}`} onClick={() => setAvatar(url)}>
-                  <img src={url} alt="" loading="lazy" decoding="async" />
+                  <Picture src={url} />
                 </button>
               ))}
             </div>
@@ -112,17 +120,16 @@ const EditSheet = ({ profile, onClose, onSaved }: EditSheetProps) => {
           </div>
         </form>
       </div>
+      {browsing && (
+        <PictureBrowser
+          name={nickname || profile.nickname}
+          current={avatar}
+          onPick={(url) => { setAvatar(url); setStyle(styleOf(url)); }}
+          onClose={() => setBrowsing(false)}
+        />
+      )}
     </div>
   );
-};
-
-const STYLE_NAMES: Record<DiceBearStyle, string> = {
-  avataaars: "Cartoon",
-  "pixel-art": "Pixel",
-  bottts: "Robot",
-  lorelei: "Sketch",
-  micah: "Flat",
-  adventurer: "Adventurer",
 };
 
 export default EditSheet;

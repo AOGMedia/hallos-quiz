@@ -64,6 +64,20 @@ describe("game identity", () => {
     expect(api.save).toHaveBeenCalledWith({ nickname: "Ada_2", avatarUrl: "https://api.dicebear.com/9.x/bottts/svg?seed=Felix" }, expect.anything());
   });
 
+  it("a character from Browse all saves, and Escape closes only that window", () => {
+    page();
+    fireEvent.click(button("Edit identity"));
+    fireEvent.click(button("Browse all"));
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "All characters" })).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Edit your game identity" })).toBeInTheDocument();
+    fireEvent.click(button("Browse all"));
+    fireEvent.click(button("Character 20"));
+    fireEvent.click(button("Use this character"));
+    fireEvent.click(button("Save"));
+    expect(api.save).toHaveBeenCalledWith({ avatarUrl: "https://api.dicebear.com/9.x/lorelei/svg?seed=Frost" }, expect.anything());
+  });
+
   it("a locked nickname says when it opens, and a new picture still saves alone", () => {
     store.state = { profile: { ...profile, nicknameChangedAt: new Date(Date.now() - 5 * 86400000).toISOString() }, isRegistered: true };
     page();

@@ -17,12 +17,53 @@ export function daysUntilNicknameChange(changedAt: string | null | undefined, no
 export const styleOf = (avatarUrl: string | undefined): DiceBearStyle =>
   DICEBEAR_STYLES.find((s) => avatarUrl?.includes(`/${s}/`)) ?? "avataaars";
 
-// Varied seeds so every picture in a style looks different. The player's own name comes first.
-const SEEDS = ["Felix", "Aneka", "Zara", "Koda", "Milo", "Luna", "Blaze", "Nova", "Riku", "Sage", "Orion"];
+export const STYLE_NAMES: Record<DiceBearStyle, string> = {
+  avataaars: "Cartoon",
+  "pixel-art": "Pixel",
+  bottts: "Robot",
+  lorelei: "Sketch",
+  micah: "Flat",
+  adventurer: "Adventurer",
+};
+
+/**
+ * Seeds for the pictures on offer, so every one in a style looks different.
+ * The cartoon ones are hand-picked: many random cartoon faces are crying or ill.
+ */
+export const SEEDS = {
+  cartoon: ["Coco", "Pere", "Amber", "Yemi", "Poppy", "Leo", "Hana", "Wale", "Iris", "Femi", "Kira", "Jasper"],
+  other: ["Felix", "Aneka", "Zara", "Koda", "Milo", "Luna", "Blaze", "Nova", "Riku", "Sage", "Orion", "Kai"],
+};
 
 /** The pictures offered for one style: twelve, the first made from the player's name. */
 export const pictureChoices = (name: string, style: DiceBearStyle): string[] =>
-  [name, ...SEEDS.filter((s) => s.toLowerCase() !== name.toLowerCase())].slice(0, 12).map((seed) => getAvatarUrl(seed, style));
+  [name, ...SEEDS[style === "avataaars" ? "cartoon" : "other"].filter((s) => s.toLowerCase() !== name.toLowerCase())]
+    .slice(0, 12)
+    .map((seed) => getAvatarUrl(seed, style));
+
+const MORE = [
+  "Ivy", "Titan", "Echo", "Pixel", "Storm", "Ash", "Ember", "Frost", "Vex", "Nyx", "Cleo", "Dusk",
+  "Wren", "Ada", "Bola", "Dayo", "Efe", "Gozie", "Ike", "Jade", "Kito", "Lola", "Maya", "Nia",
+  "Obi", "Remi", "Sade", "Tari", "Uche", "Vera", "Zuri", "Bruno", "Dexter", "Ella", "Finn", "Gigi",
+  "Hugo", "Max", "Nala", "Oscar", "Rex", "Skye", "Toby", "Una", "Vito", "Willow", "Xena", "Yusuf",
+];
+
+/** Keeps the cartoon ones cheerful; the other styles have no such faces to avoid. */
+const CHEERFUL = "&mouth=default,smile,twinkle&eyes=default,happy,wink,surprised&eyebrows=default,defaultNatural,raisedExcited,raisedExcitedNatural";
+
+/** The pictures a new player starts with in one style: twelve. */
+export const starterPictures = (style: DiceBearStyle): string[] =>
+  SEEDS[style === "avataaars" ? "cartoon" : "other"].map((seed) => getAvatarUrl(seed, style));
+
+/** Every picture on offer in one style, the starters first. */
+export const allPictures = (style: DiceBearStyle): string[] => [
+  ...starterPictures(style),
+  ...MORE.map((seed) => getAvatarUrl(seed, style) + (style === "avataaars" ? CHEERFUL : "")),
+];
+
+/** Puts the picture in use at the front when it isn't one of those shown. */
+export const withCurrent = (pictures: string[], current: string): string[] =>
+  !current || pictures.includes(current) ? pictures : [current, ...pictures.slice(0, -1)];
 
 /** "2 hours ago", "yesterday", "3 days ago": for the last match. */
 export function timeAgo(iso: string | null | undefined, now = Date.now()): string | null {

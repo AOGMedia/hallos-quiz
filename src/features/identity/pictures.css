@@ -1,0 +1,24 @@
+/* The window with every character, and the link that opens it. */
+.pb-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pb-open { min-height: 44px; margin: -12px 0 -2px; color: #b794ff; font-weight: 600; }
+.pb-open:hover { color: #fff; }
+.sh .lb-card:has(.pb) { width: min(760px, 100%); }
+.pb { margin-top: 16px; }
+.pb-all { display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; margin: 16px 0; align-content: start; }
+.pb-all button { aspect-ratio: 1; overflow: hidden; border-radius: 10px; background: #1d2a5e; }
+.pb-all img { width: 100%; height: 100%; object-fit: contain; }
+.pb-all [aria-pressed=true] { background: var(--you); box-shadow: 0 0 0 3px #fff; }
+.pb-more { display: flex; margin: 0 auto 20px; min-height: 46px; }
+.pb-use { position: sticky; bottom: 0; display: flex; align-items: center; gap: 14px; margin: 0 -22px calc(-1 * max(26px, env(safe-area-inset-bottom))); padding: 14px 22px max(20px, env(safe-area-inset-bottom)); background: #0d1533; border-top: 1px solid var(--line); }
+.pb-use .pic { flex: none; width: 60px; height: 60px; overflow: hidden; border-radius: 10px; }
+.pb-use .fo-initial { font-size: 28px; }
+.pb-use .main { flex: 1; }
+@media (hover: hover) { .pb-all button:not([aria-pressed=true]):hover { background: #2b3a78; } }
+@media (max-width: 767px) {
+  .pb .lb-chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 -18px; padding: 0 18px; scrollbar-width: none; }
+  .pb .lb-chips::-webkit-scrollbar { display: none; }
+  .pb .lb-chip { flex: none; }
+  .pb-all { grid-template-columns: repeat(4, 1fr); }
+  .pb-use { margin-inline: -18px; padding-inline: 18px; }
+  .pb-use .main { padding-inline: 10px; font-size: 18px; }
+}
