@@ -129,9 +129,9 @@ export function useFaceOff(match: StoredMatch) {
     return () => handlers.forEach(([event, fn]) => socket.off(event, fn as never));
   }, [matchId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // A refresh in the middle of a game in turns carries on where both sides are.
+  // A refresh in the middle of a game in turns, or coming back to a tournament match, carries on where both sides are.
   useEffect(() => {
-    if (!turns || isOver()) return;
+    if ((!turns && !match.tournamentId) || isOver()) return;
     getMatch(matchId).then(({ match: m }) => {
       const sides = (m?.participants ?? []) as ServerSide[];
       const me = sides.find((s) => Number(s.userId) === myId);

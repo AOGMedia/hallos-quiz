@@ -6,6 +6,7 @@ import ShareResultModal from "@/components/results/ShareResultModal";
 import type { AiSummary, AiSummarySide } from "@/features/ai-opponents/api";
 import { useAiOpponents, useAiSummary } from "@/features/ai-opponents/hooks";
 import { harderOpponent, type AiMatchInfo, type RematchRequest } from "@/features/ai-opponents/session";
+import { goToStandings } from "@/features/tournament/goToStandings";
 import { useForfeitMatch } from "@/hooks/useChallenge";
 import { useGetOrCreateConversation } from "@/hooks/useChat";
 import FaceOffBoard from "./FaceOffBoard";
@@ -63,10 +64,12 @@ const FaceOffGame = ({ match }: { match: StoredMatch }) => {
   const { data: summary } = useAiSummary(match.matchId, isAI && game.phase === "results");
   const log = useMemo(() => (summary ? logFrom(summary, game.questions.map((q) => q.id)) : game.log), [summary, game.questions, game.log]);
 
-  const toLobby = useCallback(() => {
+  const { tournamentId } = match;
+  const leave = useCallback(() => {
     forgetMatch();
-    navigate("/lobby");
-  }, [navigate]);
+    if (tournamentId) goToStandings(navigate, tournamentId);
+    else navigate("/lobby");
+  }, [navigate, tournamentId]);
 
   // Every screen starts at its top.
   useEffect(() => {
@@ -81,9 +84,8 @@ const FaceOffGame = ({ match }: { match: StoredMatch }) => {
         <FaceOffBoard game={game} me={me} them={them} isAI={isAI} onForfeit={() => setForfeiting(true)} />
         {forfeiting && (
           <ForfeitModal
-            penaltyAmount={0}
             opponentName={them.name}
-            onConfirm={() => forfeit(match.matchId, { onSuccess: toLobby, onError: toLobby })}
+            onConfirm={() => forfeit(match.matchId, { onSuccess: leave, onError: leave })}
             onCancel={() => setForfeiting(false)}
           />
         )}
@@ -103,12 +105,13 @@ const FaceOffGame = ({ match }: { match: StoredMatch }) => {
         questions={game.questions}
         log={log}
         theirCount={game.theirCount}
+        knockout={!!tournamentId}
         actions={
           <>
             {ai && <AiActions ai={ai} name={them.name} />}
-            <button type="button" className={ai ? "" : "main"} onClick={toLobby}>
+            <button type="button" className={ai ? "" : "main"} onClick={leave}>
               <Swords className="w-5 h-5" />
-              Back to lobby
+              {tournamentId ? "Back to tournament" : "Back to lobby"}
             </button>
             {!isAI && them.userId && (
               <button

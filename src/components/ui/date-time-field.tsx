@@ -136,7 +136,7 @@ export function DateTimeField({
           </button>
         </PopoverTrigger>
 
-        <PopoverContent className="w-auto p-0" align="start">
+        <PopoverContent className="w-auto p-0 [--accent:228_52%_22%] [--accent-foreground:0_0%_100%]" align="start">
           <div className="flex flex-col sm:flex-row">
             <div className="border-b sm:border-b-0 sm:border-r border-border">
               <Calendar
@@ -196,7 +196,7 @@ export function DateTimeField({
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="w-full py-1.5 rounded-md bg-accent hover:bg-accent/90 text-accent-foreground text-xs font-medium transition-colors"
+                  className="w-full py-1.5 rounded-md bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-medium transition-colors"
                 >
                   Done
                 </button>

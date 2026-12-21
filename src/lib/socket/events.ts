@@ -248,6 +248,8 @@ export interface RoundResultEntry {
 export interface RoundEndedPayload {
   tournamentId: string;
   roundNumber: number;
+  /** The break before the next round, or null after the last one. */
+  nextRoundInMs?: number | null;
   results: RoundResultEntry[];
   timestamp: number;
 }

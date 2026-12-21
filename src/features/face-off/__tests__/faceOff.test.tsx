@@ -271,3 +271,24 @@ describe("the words", () => {
     expect(log.q).toEqual({ mine: { answer: "a", seconds: 2, correct: true }, correctAnswer: "a" });
   });
 });
+
+describe("a tournament's knockout match", () => {
+  const cup = { ...humanGame, tournamentId: "t1", roundNumber: 1 };
+  const end = (winnerId: number, mine: number, theirs: number) =>
+    server("match_ended", { winnerId, player1UserId: ME, player1Score: mine, player2Score: theirs, scores: { [ME]: { answerSeconds: 9 }, 22: { answerSeconds: 5 } } });
+
+  it("the winner goes through, and a tie doesn't show times that say otherwise", async () => {
+    await play(cup);
+    end(ME, 16, 16);
+    expect(has("Same score. The faster finish goes through.")).toBe(true);
+    expect(has(/You go through/)).toBe(true);
+    expect(has("Total answering time")).toBe(false);
+    expect(screen.getByRole("button", { name: "Back to tournament" })).toBeInTheDocument();
+  });
+
+  it("the loser is out", async () => {
+    await play(cup);
+    end(22, 8, 16);
+    expect(has("You're out of the tournament.")).toBe(true);
+  });
+});

@@ -11,6 +11,9 @@ export interface StoredMatch {
   challengerId?: number;
   ai?: AiMatchInfo;
   finalScores?: FinalScores;
+  /** Set for a tournament's knockout match. */
+  tournamentId?: string;
+  roundNumber?: number;
 }
 
 /** Kept so a refresh on the results screen shows the results, not a new game. */

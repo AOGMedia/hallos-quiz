@@ -43,7 +43,7 @@ export const MONEY = [
 
 export const FORMATS = [
   { id: "classic", name: "Classic", text: "Everyone answers the same questions. The highest score wins." },
-  { id: "speed", name: "Speed Run", text: "Same questions for everyone, and speed decides it. The fastest right answers win." },
+  { id: "speed", name: "Speed Run", text: "Same questions for everyone, and quick right answers score extra. The highest score wins, and the faster player wins a tie." },
   { id: "knockout", name: "Knockout", text: "One against one. Lose and you are out. With an odd number of players, someone gets a free pass to the next round." },
   { id: "royale", name: "Battle Royale", text: "Everyone plays each round, and the lowest scorers drop out until one champion is left." },
 ] as const;

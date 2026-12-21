@@ -17,6 +17,8 @@ interface FaceOffResultsProps {
   log: Log;
   /** How many questions they have answered, shown while we wait for them. */
   theirCount: number;
+  /** A tournament's knockout match: the winner goes on, the loser is out. */
+  knockout?: boolean;
   actions: ReactNode;
 }
 
@@ -51,7 +53,7 @@ const Cell = ({ side, who, label }: { side?: Side; who: "you" | "opp"; label: st
   </span>
 );
 
-const FaceOffResults = ({ me, them, scores, won, seconds, leftEarly, questions, log, theirCount, actions }: FaceOffResultsProps) => {
+const FaceOffResults = ({ me, them, scores, won, seconds, leftEarly, questions, log, theirCount, knockout, actions }: FaceOffResultsProps) => {
   const ids = questions.map((q) => q.id);
   const total = questions.length;
   const times: [number | null, number | null] = [
@@ -60,8 +62,12 @@ const FaceOffResults = ({ me, them, scores, won, seconds, leftEarly, questions, 
   ];
   const right = (who: "mine" | "theirs") => ids.filter((id) => log[id]?.[who]?.correct).length;
   const known = ids.every((id) => log[id]?.mine?.correct !== undefined && log[id]?.theirs?.correct !== undefined);
+  // Tournaments settle a tie by who finished first, not by answering time, so those times would mislead.
+  const byFinish = !!knockout && won !== null && !leftEarly && scores[0] === scores[1];
   const why =
-    won !== null
+    byFinish
+      ? "Same score. The faster finish goes through."
+      : won !== null
       ? explain({ name: them.name, won, scores, seconds: times, right: known ? [right("mine"), right("theirs")] : null, questions: total, leftEarly })
       : theirCount < total
       ? `${them.name} is on question ${theirCount + 1} of ${total}`
@@ -95,7 +101,10 @@ const FaceOffResults = ({ me, them, scores, won, seconds, leftEarly, questions, 
           </div>
           <h1>{won === null ? `Waiting for ${them.name}` : won ? "You win" : `${them.name} wins`}</h1>
           <p className="fo-why" role="status">{why}</p>
-          {won !== null && !leftEarly && times[0] !== null && times[1] !== null && (
+          {knockout && won !== null && (
+            <p className="fo-why">{won ? "You go through. If there is another round, we take you in when it starts." : "You're out of the tournament."}</p>
+          )}
+          {won !== null && !leftEarly && !byFinish && times[0] !== null && times[1] !== null && (
             <div className={`fo-total ${scores[0] === scores[1] ? "key" : ""}`}>
               <b className="fo-num">{formatSeconds(times[0])}</b>
               <span>Total answering time</span>
