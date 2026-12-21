@@ -85,12 +85,12 @@ const Sidebar = ({ activeItem, onNavigate, onExit, unreadCount, hasActivePlay }:
                   <item.icon className="w-5 h-5" />
                   {item.label}
                   {item.id === "chat" && !!unreadCount && unreadCount > 0 && (
-                    <span className="ml-auto flex items-center justify-center min-w-[1.25rem] h-5 px-1.5 rounded-full bg-accent text-accent-foreground text-[11px] font-semibold">
+                    <span className="ml-auto flex items-center justify-center min-w-[1.25rem] h-5 px-1.5 rounded-full bg-[#ff8c42] text-[#1c0d02] text-[12px] font-bold">
                       {unreadCount > 99 ? "99+" : unreadCount}
                     </span>
                   )}
                   {item.id === "tournament" && hasActivePlay && (
-                    <span className="ml-auto w-2.5 h-2.5 rounded-full bg-accent animate-pulse" />
+                    <span className="ml-auto w-2.5 h-2.5 rounded-full bg-[#ff8c42] animate-pulse" />
                   )}
                 </button>
               </li>

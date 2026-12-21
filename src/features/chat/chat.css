@@ -1,0 +1,78 @@
+/* Chat, in the lobby's style. Builds on lobby.css (.lb) and shared.css. The page
+   fills the frame and the two panes scroll on their own. */
+.cht.lb-main { display: flex; overflow: hidden auto; }
+/* No auto margin above and below: it would stop this filling the height. */
+.cht > .lb-in { flex: 1; display: flex; flex-direction: column; width: 100%; margin: 0 auto; padding-bottom: 20px; }
+.cht-panes { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; }
+
+.cht-people { display: flex; flex-direction: column; gap: 6px; padding: 3px 3px 20px; }
+.cht-p { position: relative; flex: none; display: grid; grid-template-columns: 62px 1fr auto; align-items: center; gap: 14px; min-height: 74px; padding-right: 16px; overflow: hidden; border-radius: 10px; background: var(--panel); text-align: left; transition: background .12s; }
+@media (hover: hover) { .cht-p:not([aria-current]):hover { background: var(--key); } }
+.cht .f { position: relative; align-self: stretch; overflow: hidden; background: #04060f; clip-path: polygon(0 0, 100% 0, 84% 100%, 0 100%); }
+.cht .f > * { position: absolute; inset: 0; }
+.cht .f .fo-face { object-position: 50% 20%; }
+.cht .f .fo-initial { font-size: 28px; }
+.cht-p b { display: block; font: 700 18px/1.25 var(--head); }
+.cht-p small { display: block; color: var(--soft); font-size: 15px; }
+.cht-p.new small { color: #fff; font-weight: 600; }
+.cht-p .m { display: grid; justify-items: end; gap: 5px; color: var(--soft); font-size: 13px; }
+.cht-p i { padding: 4px 9px; background: var(--opp); color: var(--opp-ink); font-size: 15px; font-style: normal; font-weight: 800; line-height: 1; transform: skewX(-10deg); }
+.cht-p[aria-current] { background: var(--you); }
+.cht-p[aria-current] small, .cht-p[aria-current] .m { color: #fff; }
+.cht-ghost { flex: none; height: 74px; border-radius: 10px; background: var(--panel); animation: lb-wait 1.2s ease-in-out infinite alternate; }
+.cht-people .lb-pages { padding-top: 14px; }
+
+.cht-talk { display: flex; flex-direction: column; min-height: 0; overflow: hidden; border-radius: 12px; background: var(--panel); }
+.cht-talk header { flex: none; display: flex; align-items: center; gap: 16px; height: 84px; padding-right: 16px; background: var(--key); }
+.cht-talk header .f { flex: none; width: 104px; }
+.cht-talk header h2 { font-size: 26px; font-weight: 800; }
+.cht-talk header h2:nth-child(2) { padding-left: 18px; }
+.cht-back { display: none; }
+.cht-off { flex: none; padding: 8px 16px; background: var(--gold); color: #1c1402; font-size: 14px; font-weight: 600; text-align: center; }
+.cht-msgs { flex: 1; display: flex; flex-direction: column; min-height: 0; padding: 20px; overflow: hidden auto; overscroll-behavior: contain; }
+.cht-msgs > :first-child { margin-top: auto; }
+.cht-msgs > .lb-none { margin: auto; padding: 16px 8px; }
+.cht-row { display: flex; flex-direction: column; align-items: flex-start; }
+.cht-row.me { align-items: flex-end; }
+.cht-day { align-self: center; padding: 12px 0 8px; color: var(--soft); font-size: 13px; font-weight: 600; }
+.cht-ms { max-width: min(74%, 520px); margin-bottom: 4px; padding: 10px 15px 11px; border-radius: 14px 14px 14px 3px; background: #26336b; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cht-row.me .cht-ms { border-radius: 14px 14px 3px 14px; background: var(--you); }
+.cht-row.pop .cht-ms { animation: cht-pop .22s cubic-bezier(.2, 1.3, .4, 1); }
+.cht-row.me .cht-ms.bad { background: #4a1a2a; }
+.cht-tm { margin: 0 4px 10px; color: var(--soft); font-size: 13px; }
+.cht-tm.bad { min-height: 32px; color: #ff8286; font-weight: 600; text-decoration: underline; }
+.cht-earlier { align-self: center; flex: none; margin-bottom: 14px; }
+.cht-wait { display: flex; flex-direction: column; gap: 12px; }
+.cht-wait i { width: 46%; height: 44px; border-radius: 14px; background: #26336b; animation: lb-wait 1.2s ease-in-out infinite alternate; }
+.cht-wait .me { align-self: flex-end; background: #4c1d9e; }
+.cht-quick { flex: none; padding: 0 20px 14px; }
+.cht-send { flex: none; display: flex; gap: 10px; padding: 14px 14px max(14px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+.cht-send input { flex: 1; height: 54px; padding: 0 16px; border: 0; border-radius: 10px; background: #0a1230; color: #fff; font-size: 16px; }
+.cht-send input::placeholder { color: #8d98c4; opacity: 1; }
+.lb .cht-send input:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--you-ink); }
+.cht-send button { display: grid; place-items: center; flex: none; width: 62px; border-radius: 10px; background: #fff; color: #0a1230; transition: background .12s; }
+.cht-send button:disabled { background: var(--key); color: var(--soft); }
+
+@media (min-width: 900px) {
+  .cht.lb-main { overflow: hidden; }
+  .cht > .lb-in { min-height: 0; }
+  .cht-panes { grid-template-columns: minmax(240px, 340px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 16px; }
+  .cht-people { overflow: hidden auto; }
+}
+@media (max-width: 899px) {
+  /* One chat fills the space under the top bar */
+  .cht.one { overflow: hidden; }
+  .cht.one > .lb-in { min-height: 0; padding: 0; }
+  .cht.one .cht-panes { grid-template-rows: minmax(0, 1fr); }
+  .cht.one .cht-talk { border-radius: 0; }
+  .cht-back { display: grid; place-items: center; flex: none; width: 52px; height: 100%; margin-right: -16px; }
+  .cht-talk header { height: 72px; }
+  .cht-talk header .f { width: 78px; }
+  .cht-talk header h2 { font-size: 22px; }
+  .cht-msgs { padding: 14px 16px; }
+  .cht-ms { max-width: 84%; }
+  .cht-quick { flex-wrap: nowrap; overflow-x: auto; padding-inline: 16px; scrollbar-width: none; }
+  .cht-quick .lb-chip { flex: none; }
+  .cht-send { padding-inline: 12px; }
+}
+@keyframes cht-pop { from { transform: scale(.85); opacity: 0; } }
