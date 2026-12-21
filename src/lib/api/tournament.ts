@@ -19,13 +19,6 @@ export const FORMAT_LABELS: Record<TournamentFormat, string> = {
   battle_royale: "Battle Royale",
 };
 
-export const FORMAT_COLORS: Record<TournamentFormat, string> = {
-  battle_royale: "bg-red-500/20 text-red-400 border border-red-500/30",
-  speed_run:     "bg-orange-500/20 text-orange-400 border border-orange-500/30",
-  knockout:      "bg-muted text-foreground border border-border",
-  classic:       "bg-green-500/20 text-green-400 border border-green-500/30",
-};
-
 export interface PrizeDistribution {
   first: number;
   second: number;

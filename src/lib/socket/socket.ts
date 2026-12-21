@@ -166,6 +166,7 @@ interface QueuedAnswer {
   questionId: string;
   answer: string;
   timeInSeconds: number;
+  answerSeconds?: number;
   queuedAt: number;
 }
 

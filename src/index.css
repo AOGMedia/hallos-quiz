@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@700;800&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -86,18 +86,6 @@
 
   .btn-ghost {
     @apply bg-transparent border border-border text-foreground hover:bg-secondary px-6 py-2.5 rounded-full font-medium transition-all duration-200;
-  }
-
-  .btn-exit {
-    @apply bg-secondary border border-border text-foreground hover:bg-muted px-6 py-3 rounded-xl font-medium transition-all duration-200 flex items-center gap-2;
-  }
-
-  .card-player {
-    @apply bg-card border border-border rounded-xl p-4 transition-all duration-200 hover:border-primary/50 w-full;
-  }
-
-  .card-feature {
-    @apply bg-card border border-border rounded-xl p-6 text-center;
   }
 
   .badge-category {

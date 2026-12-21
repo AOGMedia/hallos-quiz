@@ -59,6 +59,7 @@ export interface MatchQuestion {
   id: string;
   questionText: string;
   options: Record<string, string>; // { a: "...", b: "...", c: "...", d: "..." }
+  difficulty?: string;
 }
 
 export interface AcceptChallengeResponse {
@@ -73,6 +74,11 @@ export interface AcceptChallengeResponse {
     avatarUrl: string;
   };
 }
+
+/** The game this player is in right now. Unlike accepting one, it names the other player `opponent`. */
+export type ActiveMatch = AcceptChallengeResponse & {
+  opponent?: { userId: number; nickname: string; avatarUrl: string | null; isBot?: boolean };
+};
 
 export interface DeclineChallengeResponse {
   success: boolean;
@@ -240,8 +246,8 @@ export const cancelChallenge = async (id: string): Promise<DeclineChallengeRespo
   return res.data;
 };
 
-export const getActiveMatch = async (): Promise<{ success: boolean; match: AcceptChallengeResponse | null }> => {
-  const res = await apiClient.get<{ success: boolean; match: AcceptChallengeResponse | null }>(
+export const getActiveMatch = async (): Promise<{ success: boolean; match: ActiveMatch | null }> => {
+  const res = await apiClient.get<{ success: boolean; match: ActiveMatch | null }>(
     "/api/quiz/lobby/active-match"
   );
   return res.data;

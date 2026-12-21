@@ -6,9 +6,11 @@ import { getSocket } from "@/lib/socket/socket";
 import { joinMatch } from "@/lib/socket/emitters";
 import { leaveTournament } from "@/lib/socket/tournamentEmitters";
 import { getToken } from "@/store/authStore";
+import { ordinal } from "@/features/tournament/facts";
 import { getMyUserId } from "@/lib/auth/currentUser";
 import { TOURNAMENT_KEYS } from "@/hooks/useTournament";
 import { useTournamentStore } from "@/store/tournamentStore";
+import { formatMP, toAmount } from "@/lib/helpers/formatMP";
 import { soundEngine } from "@/lib/soundEngine";
 import type {
   ChallengeAcceptedPayload,
@@ -36,7 +38,7 @@ import type {
  * on the standings page), but it must not outlive the tournament, or a later
  * `round_started` from an event we've left drags us back into gameplay.
  *
- * Self-contained on purpose, same reasoning as InviteNotifications: it
+ * Self-contained on purpose, same reasoning as InvitePops: it
  * registers raw socket listeners directly (not the shared on/off helpers in
  * events.ts) so it can't collide with any component-local listener for the
  * same event name — e.g. Lobby.tsx's own `challenge_accepted` handler, which
@@ -90,14 +92,11 @@ const TournamentWatcher = () => {
       queryClient.invalidateQueries({ queryKey: TOURNAMENT_KEYS.activePlay });
 
       joinMatch(payload.matchId);
-      toast.success("Your tournament match is ready!");
       navigate("/game");
     };
 
     const handleTournamentStarted = (payload: TournamentStartedPayload) => {
-      toast.success(
-        `Tournament under way — ${payload.participantCount} players, ${payload.totalRounds} rounds. Good luck!`
-      );
+      // No message: the first round opens by itself, and one here would sit over the answers.
       sessionStorage.setItem("currentTournamentId", payload.tournamentId);
       refreshTournament(payload.tournamentId);
     };
@@ -117,7 +116,6 @@ const TournamentWatcher = () => {
       sessionStorage.removeItem("currentTournamentBye"); // a real round supersedes any bye
       queryClient.invalidateQueries({ queryKey: TOURNAMENT_KEYS.activePlay });
 
-      toast.success(`Round ${payload.roundNumber} is starting!`);
       navigate("/tournament/play");
     };
 
@@ -132,7 +130,6 @@ const TournamentWatcher = () => {
       sessionStorage.setItem("currentTournamentId", payload.tournamentId);
       sessionStorage.removeItem("currentTournamentRound");
 
-      toast.info(`You drew a bye — you advance to round ${payload.roundNumber + 1}.`);
       refreshTournament(payload.tournamentId);
       navigate("/tournament/play");
     };
@@ -143,8 +140,8 @@ const TournamentWatcher = () => {
 
       // Our own elimination: the gameplay screen renders its own state for
       // this, so only toast when we're somewhere else in the app.
-      if (!window.location.pathname.startsWith("/tournament/play")) {
-        toast.info(`You've been eliminated in round ${payload.roundNumber}.`);
+      if (!["/tournament/play", "/game"].includes(window.location.pathname)) {
+        toast.info(`You're out in round ${payload.roundNumber}`);
       }
       exitTournament(payload.tournamentId);
     };
@@ -165,22 +162,23 @@ const TournamentWatcher = () => {
       // The room broadcast has no `placement`; the direct-to-user variant does.
       if (payload.placement === undefined) return;
 
+      const prize = toAmount(payload.prizeWon) > 0 ? `. +${formatMP(payload.prizeWon)} MP` : "";
       if (payload.placement === 1) {
         soundEngine.play("win");
-        toast.success(`🏆 You won the tournament! +${payload.prizeWon ?? 0} MP`);
+        toast.success(`You won the tournament${prize}`);
       } else if (payload.placement <= 3) {
         soundEngine.play("win");
-        toast.success(`Tournament over — you placed #${payload.placement}! +${payload.prizeWon ?? 0} MP`);
+        toast.success(`You came ${ordinal(payload.placement)}${prize}`);
       } else {
         soundEngine.play("loss");
-        toast.info("Tournament over — better luck next time!");
+        toast.info("The tournament is over. Better luck next time");
       }
       exitTournament(payload.tournamentId);
 
       // A toast alone was easy to miss entirely if the user wasn't looking at
       // the screen right then, and even if seen it auto-dismisses with no
       // trace — there was no route to a "you won, here's your placement and
-      // prize" screen at all. TournamentLeaderboardView's final-result banner
+      // prize" screen at all. The standings page
       // already exists and is good; it just needed something to send a
       // just-finished player there automatically instead of leaving them
       // wherever they happened to be.
@@ -190,7 +188,7 @@ const TournamentWatcher = () => {
     };
 
     const handleProposalApproved = (payload: TournamentProposalReviewedPayload) => {
-      toast.success("Your tournament proposal was approved and is now open for registration!");
+      toast.success("Your tournament is approved and open for players");
       queryClient.invalidateQueries({ queryKey: ["tournaments", "mine"] });
       queryClient.invalidateQueries({ queryKey: ["tournaments", "list"] });
     };
@@ -198,8 +196,8 @@ const TournamentWatcher = () => {
     const handleProposalRejected = (payload: TournamentProposalReviewedPayload) => {
       toast.error(
         payload.reason
-          ? `Your tournament proposal was declined: ${payload.reason}`
-          : "Your tournament proposal was declined."
+          ? `Your tournament wasn't approved: ${payload.reason}`
+          : "Your tournament wasn't approved"
       );
       queryClient.invalidateQueries({ queryKey: ["tournaments", "mine"] });
     };

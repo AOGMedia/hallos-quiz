@@ -61,3 +61,17 @@ export const onChatMessageSentScoped = (
   socket.on("chat_message_sent", cb);
   return () => { socket.off("chat_message_sent", cb); };
 };
+
+/** The codes the server answers with when a chat message is refused. Other features share the "error" event. */
+const CHAT_ERRORS = new Set(["INVALID_CHAT_MESSAGE", "SEND_CHAT_MESSAGE_ERROR"]);
+
+/** A message this client sent was refused (too many at once, or something broke). */
+export const onChatErrorScoped = (cb: () => void): (() => void) => {
+  const socket = getSocket();
+  const handler = (e?: { code?: string; message?: string }) => {
+    const tooMany = e?.code === "RATE_LIMIT_EXCEEDED" && /messages/i.test(e.message ?? "");
+    if (tooMany || CHAT_ERRORS.has(e?.code ?? "")) cb();
+  };
+  socket.on("error", handler);
+  return () => { socket.off("error", handler); };
+};

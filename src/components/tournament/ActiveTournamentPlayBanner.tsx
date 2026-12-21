@@ -1,10 +1,11 @@
-import { Trophy, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useMyActiveTournamentPlay } from "@/hooks/useTournament";
 import { joinMatch } from "@/lib/socket/emitters";
 import { joinTournament } from "@/lib/socket/tournamentEmitters";
 import { getMyUserId } from "@/lib/auth/currentUser";
 import { FORMAT_LABELS } from "@/lib/api/tournament";
+import "@/features/tournament/tournament.css";
 
 /**
  * Persistent, always-visible answer to "where do I join my tournament?" —
@@ -65,22 +66,13 @@ const ActiveTournamentPlayBanner = () => {
 
   const label =
     data.type === "knockout_match"
-      ? `Your match vs ${data.opponent.nickname} is ready`
-      : `Round ${data.roundNumber} of ${data.tournamentName ?? (data.format ? FORMAT_LABELS[data.format] : "your tournament")} is live`;
+      ? `Your match against ${data.opponent.nickname} is ready`
+      : `Round ${data.roundNumber} of ${data.tournamentName ?? (data.format ? FORMAT_LABELS[data.format] : "your tournament")} is on`;
 
   return (
-    <button
-      onClick={data.type === "knockout_match" ? handleJoinKnockoutMatch : handleJoinSharedRound}
-      className="w-full flex items-center justify-between gap-3 px-4 sm:px-6 py-3 bg-accent/10 border-b border-accent/30 hover:bg-accent/15 transition-colors text-left"
-    >
-      <div className="flex items-center gap-2.5 min-w-0">
-        <Trophy className="w-4 h-4 text-accent shrink-0" />
-        <span className="text-sm font-medium text-foreground truncate">{label}</span>
-      </div>
-      <span className="flex items-center gap-1 text-xs font-semibold text-accent shrink-0">
-        Join Now
-        <ArrowRight className="w-3.5 h-3.5" />
-      </span>
+    <button type="button" className="tr-now" onClick={data.type === "knockout_match" ? handleJoinKnockoutMatch : handleJoinSharedRound}>
+      <span>{label}</span>
+      <span>Join now<ArrowRight className="w-4 h-4" aria-hidden="true" /></span>
     </button>
   );
 };

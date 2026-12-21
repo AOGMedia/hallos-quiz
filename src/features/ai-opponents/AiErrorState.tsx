@@ -30,11 +30,11 @@ function screenFor(error: AiError, name: string): Screen {
     case "HOURLY_LIMIT":
       return { icon: Coffee, tone: "calm", title: "Time for a short break", message: error.message, action: "close", actionLabel: "Back to lobby", waits: true };
     case "AI_BUSY":
-      return { icon: Users, tone: "calm", title: "Every AI player is in a game", message: "So many people are practising right now. Try again in a minute, or challenge a real player.", action: "retry", actionLabel: "Try again", waits: true };
+      return { icon: Users, tone: "calm", title: "Every AI player is in a game", message: "So many people are playing right now. Try again in a minute, or challenge a real player.", action: "retry", actionLabel: "Try again", waits: true };
     case "TOO_FAST":
       return { icon: Clock, tone: "calm", title: "One moment", message: "Give it a few seconds, then start your game.", action: "retry", actionLabel: "Try again", waits: true };
     case "IN_MATCH":
-      return { icon: Swords, tone: "warn", title: "You're still in a game", message: "Finish your current game first. If you closed it, it ends on its own in about a minute.", action: "close", actionLabel: "Back to lobby" };
+      return { icon: Swords, tone: "warn", title: "You're still in a game", message: "You have a game or a challenge with another player going on. Finish it, or wait for your challenge to be answered, then try again.", action: "close", actionLabel: "Back to lobby" };
     case "THIN_CATEGORY":
     case "BAD_CATEGORY":
       return { icon: Layers, tone: "calm", title: "Pick another category", message: "This category doesn't have enough questions for a full game yet.", action: "category", actionLabel: "Choose a category" };
@@ -75,13 +75,13 @@ const AiErrorState = ({ error, opponentName = "This AI player", onRetry, onPickC
       <AiIllustration badge={screen.icon} tone={screen.tone} className="mb-5" />
       <h3 className="text-lg font-bold text-foreground mb-1.5">{screen.title}</h3>
       <p className="text-sm text-muted-foreground max-w-xs mb-6">{screen.message}</p>
-      <div className="flex flex-col sm:flex-row gap-2.5 w-full">
+      <div className="flex flex-col sm:flex-row gap-3.5 w-full">
         {screen.action !== "close" && (
-          <button onClick={onClose} className="btn-ghost flex-1 py-3 text-sm">
+          <button onClick={onClose} className="lb-btn flex-1">
             Back to lobby
           </button>
         )}
-        <button onClick={act} disabled={blocked} className="btn-primary flex-1 py-3 text-sm disabled:opacity-50 disabled:cursor-not-allowed">
+        <button onClick={act} disabled={blocked} className="lb-btn main flex-1">
           {blocked ? `${screen.actionLabel} in ${formatWait(wait)}` : screen.actionLabel}
         </button>
       </div>

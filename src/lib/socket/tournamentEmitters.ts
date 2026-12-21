@@ -22,6 +22,8 @@ export interface TournamentAnswerPayload {
   questionId: string;
   answerId: string;
   clientTimestamp: number;
+  /** How long the player took. The server only trusts it when it is slower than its own figure. */
+  answerSeconds?: number;
 }
 
 /** REST counterpart of `submit_tournament_answer` — same service call server-side */
@@ -32,6 +34,7 @@ async function submitTournamentAnswerViaRest(payload: TournamentAnswerPayload) {
       questionId: payload.questionId,
       answerId: payload.answerId,
       clientTimestamp: payload.clientTimestamp,
+      answerSeconds: payload.answerSeconds,
     }
   );
   return res.data;

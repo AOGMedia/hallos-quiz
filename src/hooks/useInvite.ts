@@ -20,6 +20,8 @@ export function useResolveInvite(token: string) {
     enabled: !!token,
     retry: false,
     staleTime: 30_000,
+    // Every look counts as "opened" for the friend who sent it.
+    refetchOnWindowFocus: false,
   });
 }
 

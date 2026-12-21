@@ -1,16 +1,16 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
 import { useLocation, useNavigate, useOutletContext } from "react-router-dom";
-import { UserPlus } from "lucide-react";
+import { Search, UserPlus } from "lucide-react";
 import LobbyPlayerCard from "@/components/lobby/LobbyPlayerCard";
 import ChallengeModal from "@/components/modals/ChallengeModal";
 import ChallengeStatusModal from "@/components/modals/ChallengeStatusModal";
 import ChallengeBoardTab from "@/components/lobby/ChallengeBoardTab";
 import LiveMatchesPanel from "@/components/lobby/LiveMatchesPanel";
-import InviteFriendModal from "@/components/invite/InviteFriendModal";
+import InviteSheet from "@/features/invite/InviteSheet";
 import { soundEngine } from "@/lib/soundEngine";
 import { useLobbyPlayers } from "@/hooks/useLobbyPlayers";
-import { useCreateChallenge, useAcceptChallenge, useDeclineChallenge, useCancelChallenge, useActiveMatch } from "@/hooks/useChallenge";
+import { useCreateChallenge, useAcceptChallenge, useDeclineChallenge, useCancelChallenge, useActiveMatch, useChallenges } from "@/hooks/useChallenge";
 import { useGetOrCreateConversation } from "@/hooks/useChat";
 import type { LobbyPlayer } from "@/lib/api/lobby";
 import { getSocket } from "@/lib/socket/socket";
@@ -25,6 +25,12 @@ import AiStartModal from "@/features/ai-opponents/AiStartModal";
 import { useAiOpponents } from "@/features/ai-opponents/hooks";
 import type { AiOpponent } from "@/features/ai-opponents/api";
 import type { RematchRequest } from "@/features/ai-opponents/session";
+import Stage, { type Rival } from "@/features/lobby/Stage";
+import EmptyState from "@/features/lobby/EmptyState";
+import { record } from "@/features/lobby/record";
+import { sounds } from "@/features/face-off/sounds";
+import { useQuizProfileStore } from "@/store/quizProfileStore";
+import "@/features/lobby/lobby.css";
 
 type ModalState =
   | "none" | "challenge" | "confirm" | "waiting"
@@ -33,11 +39,12 @@ type ModalState =
 interface OutletCtx {
   userProfile: { nickname: string; avatar: string };
   searchQuery?: string;
+  onSearchChange?: (q: string) => void;
 }
 
 const Lobby = () => {
   const navigate = useNavigate();
-  const { userProfile, searchQuery = "" } = useOutletContext<OutletCtx>();
+  const { userProfile, searchQuery = "", onSearchChange } = useOutletContext<OutletCtx>();
 
   const [lobbyTab, setLobbyTab] = useState<"players" | "challenges">("players");
   const [showInviteModal, setShowInviteModal] = useState(false);
@@ -66,6 +73,17 @@ const Lobby = () => {
     const opponent = aiData.opponents.find((o) => o.key === rematch.opponentKey);
     if (opponent) setAiTarget({ opponent, categoryId: rematch.categoryId });
   }, [location.state, location.pathname, aiData, navigate]);
+
+  // "Challenge" on the message that a friend joined lands here with who to challenge.
+  useEffect(() => {
+    const friend = (location.state as { challenge?: Pick<LobbyPlayer, "userId" | "nickname" | "avatarUrl"> } | null)?.challenge;
+    if (!friend) return;
+    navigate(location.pathname, { replace: true, state: null });
+    if (modalState !== "none") return; // already busy with another challenge
+    setSelectedPlayer({ ...friend, wins: 0, losses: 0, winRate: 0 });
+    setModalState("challenge");
+    soundEngine.startBellLoop();
+  }, [location.state, location.pathname, modalState, navigate]);
 
   const { data, isLoading } = useLobbyPlayers(page);
   const { mutate: createChallenge, isPending: isCreatingChallenge } = useCreateChallenge();
@@ -311,111 +329,148 @@ const Lobby = () => {
     activeChallengeIdRef.current = null;
   };
 
+  const me = { name: userProfile.nickname, avatar: userProfile.avatar };
+  const stats = useQuizProfileStore((s) => s.profile?.lobbyStats);
+  const { data: boardData } = useChallenges({ status: "pending" });
+  const openChallenges = boardData?.challenges?.length ?? 0;
+
+  // Everyone who can be challenged right now, for the face-off at the top.
+  const aiPlayers = aiEnabled ? aiData.opponents : [];
+  const aiFound = aiPlayers.some((o) => o.nickname.toLowerCase().includes(searchQuery.toLowerCase()));
+  const rivals: Rival[] = [
+    ...aiPlayers.map((o) => ({
+      id: `ai-${o.key}`,
+      name: o.nickname,
+      avatar: o.avatarUrl,
+      line: `${o.levelLabel}, AI player`,
+      challenge: () => setAiTarget({ opponent: o }),
+    })),
+    ...(data?.players ?? []).map((p) => ({
+      id: `p-${p.userId}`,
+      name: p.nickname,
+      avatar: p.avatarUrl,
+      line: record(p.wins, p.losses),
+      challenge: () => handleChallenge(p),
+    })),
+  ];
+  // Someone different waits there on each visit, and stays until the player looks at someone else.
+  const [rivalId, setRivalId] = useState<string | null>(null);
+  const [firstPick] = useState(() => Math.random());
+  const rival =
+    rivals.find((r) => r.id === rivalId) ?? rivals[Math.floor(firstPick * (aiPlayers.length || rivals.length))] ?? null;
+  const someoneElse = () => {
+    const others = rivals.filter((r) => r.id !== rival?.id);
+    if (others.length === 0) return;
+    sounds.hop();
+    setRivalId(others[Math.floor(Math.random() * others.length)].id);
+  };
+
   return (
     <>
-      <main className="flex-1 overflow-y-auto p-4 sm:p-6 flex flex-col gap-4">
-        {/* Live matches happening right now — renders nothing when idle */}
-        <LiveMatchesPanel />
+      <main className="lb lb-main">
+        <div className="lb-in">
+        <label className="lb-field lb-search">
+          <Search className="w-5 h-5" />
+          <input
+            type="search"
+            placeholder="Search players"
+            aria-label="Search players"
+            value={searchQuery}
+            onChange={(e) => onSearchChange?.(e.target.value)}
+          />
+        </label>
 
-        {/* Tab switcher */}
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex gap-1.5">
+        {/* While searching, the results come straight to the top. */}
+        {!searchQuery && (
+          <>
+            {(rival || isLoading) && (
+              <Stage
+                me={{ ...me, line: stats && stats.wins + stats.losses > 0 ? record(stats.wins, stats.losses) : "No games yet" }}
+                rival={rival}
+                onSomeoneElse={rivals.length > 1 ? someoneElse : undefined}
+                onInvite={() => setShowInviteModal(true)}
+              />
+            )}
+            {/* Live matches happening right now: renders nothing when idle */}
+            <LiveMatchesPanel />
+          </>
+        )}
+
+        <div className="lb-tabs">
+          <div role="tablist" aria-label="Lobby">
             {(["players", "challenges"] as const).map((tab) => (
-              <button
-                key={tab}
-                onClick={() => setLobbyTab(tab)}
-                className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-medium border transition-colors ${
-                  lobbyTab === tab
-                    ? "bg-primary border-primary text-primary-foreground"
-                    : "bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted"
-                }`}
-              >
-                {tab === "players" ? "Players" : "Challenge Board"}
+              <button key={tab} role="tab" aria-selected={lobbyTab === tab} onClick={() => setLobbyTab(tab)}>
+                {tab === "players" ? "Players" : "Challenge board"}
+                {tab === "challenges" && openChallenges > 0 && <span>{openChallenges}</span>}
               </button>
             ))}
           </div>
-
-          <button
-            onClick={() => setShowInviteModal(true)}
-            className="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium border border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 transition-colors flex-shrink-0"
-          >
-            <UserPlus className="w-4 h-4" />
-            <span className="hidden sm:inline">Invite a friend</span>
+          <button className="lb-invite" onClick={() => setShowInviteModal(true)} aria-label="Invite a friend">
+            <UserPlus className="w-5 h-5" />
+            <span>Invite a friend</span>
           </button>
         </div>
 
         {lobbyTab === "players" ? (
           <>
-            <AiOpponentsSection onPlay={(opponent) => setAiTarget({ opponent })} />
+            <AiOpponentsSection
+              search={searchQuery}
+              onPlay={(opponent) => setAiTarget({ opponent })}
+              onPeek={(opponent) => setRivalId(`ai-${opponent.key}`)}
+            />
 
             {isLoading ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                {Array.from({ length: 12 }).map((_, i) => (
-                  <div key={i} className="card-player animate-pulse h-40 bg-card" />
+              <div className="lb-wall on" aria-label="Loading players">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <div key={i} className="lb-ghost" />
                 ))}
               </div>
-            ) : players.length === 0 && !searchQuery && aiEnabled ? (
+            ) : players.length > 0 ? (
+              <section aria-labelledby="online-title">
+                <div className="lb-head">
+                  <h2 id="online-title">Online now</h2>
+                  <p>Play for free, or put Morgan Points on it.</p>
+                </div>
+                <div className="lb-wall on">
+                  {players.map((player) => (
+                    <LobbyPlayerCard
+                      key={player.userId}
+                      name={player.nickname}
+                      avatar={player.avatarUrl}
+                      points={Number(player.chutaBalance ?? 0)}
+                      wins={player.wins}
+                      losses={player.losses}
+                      onChallenge={() => handleChallenge(player)}
+                      onPeek={() => setRivalId(`p-${player.userId}`)}
+                      userId={player.userId}
+                      onMessage={() => handleMessage(player)}
+                    />
+                  ))}
+                </div>
+              </section>
+            ) : aiFound ? (
               // AI players are always there to play, so the lobby is never empty: no "No players online" screen.
               null
-            ) : players.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-16 text-center">
-                <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
-                  <span className="text-3xl">{searchQuery ? "🔍" : "🎮"}</span>
-                </div>
-                <p className="text-base font-semibold text-foreground mb-1">
-                  {searchQuery ? `No players matching "${searchQuery}"` : "No players online right now"}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  {searchQuery ? "Try a different nickName" : "Check back soon - the lobby fills up fast"}
-                </p>
-                {!searchQuery && (
-                  <button
-                    onClick={() => setShowInviteModal(true)}
-                    className="btn-primary mt-5 flex items-center gap-2"
-                  >
-                    <UserPlus className="w-4 h-4" />
-                    Invite a friend to play
-                  </button>
-                )}
-              </div>
+            ) : searchQuery ? (
+              <EmptyState title={`No players called "${searchQuery}"`}>Check the spelling, or invite them to play you.</EmptyState>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 items-stretch justify-items-stretch [&>*]:min-w-0">
-                {players.map((player) => (
-                  <LobbyPlayerCard
-                    key={player.userId}
-                    name={player.nickname}
-                    avatar={player.avatarUrl}
-                    points={Number(player.chutaBalance ?? 0)}
-                    wins={player.wins}
-                    losses={player.losses}
-                    onChallenge={() => handleChallenge(player)}
-                    userId={player.userId}
-                    onMessage={() => handleMessage(player)}
-                  />
-                ))}
-              </div>
+              <EmptyState
+                title="It's quiet right now"
+                action={
+                  <button onClick={() => setShowInviteModal(true)} className="lb-btn main">
+                    <UserPlus className="w-5 h-5" /> Invite a friend to play
+                  </button>
+                }
+              >
+                Nobody is online this minute. Bring a friend and start the first match.
+              </EmptyState>
             )}
 
-            {/* Pagination */}
             {totalPages > 1 && (
-              <div className="flex items-center justify-center gap-2 mt-2">
-                <button
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  disabled={page === 1}
-                  className="px-3 py-1.5 rounded-lg text-sm border border-border bg-card text-muted-foreground disabled:opacity-40 hover:bg-muted transition-colors"
-                >
-                  Prev
-                </button>
-                <span className="text-sm text-muted-foreground">
-                  {page} / {totalPages}
-                </span>
-                <button
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  disabled={page === totalPages}
-                  className="px-3 py-1.5 rounded-lg text-sm border border-border bg-card text-muted-foreground disabled:opacity-40 hover:bg-muted transition-colors"
-                >
-                  Next
-                </button>
+              <div className="lb-pages">
+                <button className="lb-btn" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1}>Back</button>
+                <span>Page {page} of {totalPages}</span>
+                <button className="lb-btn" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page === totalPages}>Next</button>
               </div>
             )}
           </>
@@ -450,24 +505,27 @@ const Lobby = () => {
             }}
           />
         )}
+        </div>
       </main>
 
       {aiTarget && (
         <AiStartModal
           key={aiTarget.opponent.key + (aiTarget.categoryId ?? "")}
           opponent={aiTarget.opponent}
+          me={me}
           initialCategoryId={aiTarget.categoryId}
           onClose={() => setAiTarget(null)}
         />
       )}
 
       {showInviteModal && (
-        <InviteFriendModal onClose={() => setShowInviteModal(false)} />
+        <InviteSheet me={me} onClose={() => setShowInviteModal(false)} />
       )}
 
       {modalState === "challenge" && selectedPlayer && (
         <ChallengeModal
-          player={{ name: selectedPlayer.nickname, avatar: selectedPlayer.avatarUrl, points: selectedPlayer.chutaBalance ?? 0, form: ["W", "W", "D", "L", "W"] }}
+          player={{ name: selectedPlayer.nickname, avatar: selectedPlayer.avatarUrl }}
+          me={me}
           onClose={closeModal}
           onChallenge={handleChallengeSubmit}
         />

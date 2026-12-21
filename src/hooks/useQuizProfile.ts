@@ -10,6 +10,7 @@ import {
 } from "@/lib/api/quizProfile";
 import { useQuizProfileStore } from "@/store/quizProfileStore";
 import { getMyUserId } from "@/lib/auth/currentUser";
+import { avatars } from "@/data/gameData";
 
 export const PROFILE_KEYS = {
   profile: (userId: number) => ["quiz", "profile", userId] as const,
@@ -122,7 +123,17 @@ export function useUpdateQuizProfile(userId: number) {
     mutationFn: (payload: UpdateProfilePayload) => updateQuizProfile(payload),
     onSuccess: (data) => {
       if (data.success && currentProfile) {
-        setProfile({ ...currentProfile, ...data.profile });
+        const next = { ...currentProfile, ...data.profile };
+        setProfile(next);
+        // The top bar reads this per-tab copy (see AppLayout resolveProfile):
+        // keep it in step so the new name and picture show there straight away.
+        try {
+          if (next.nickname) {
+            sessionStorage.setItem("userProfile", JSON.stringify({ nickname: next.nickname, avatar: next.avatarUrl ?? avatars[0] }));
+          }
+        } catch {
+          // storage unavailable: the top bar catches up on the next visit
+        }
         qc.invalidateQueries({ queryKey: PROFILE_KEYS.profile(userId) });
       }
     },

@@ -1,140 +1,73 @@
-import { useState } from "react";
-import { Radio, Trophy, Swords, User } from "lucide-react";
+import { Trophy } from "lucide-react";
+import Face from "@/features/face-off/Face";
 import { useLiveMatches } from "@/hooks/useLiveMatches";
 import RecentResultsTicker from "./RecentResultsTicker";
-import type { LiveMatch, LiveMatchPlayer } from "@/lib/api/lobby";
+import type { LiveMatch } from "@/lib/api/lobby";
 
-const PlayerAvatar = ({ player }: { player: LiveMatchPlayer }) => {
-  const [imgError, setImgError] = useState(false);
-
-  return (
-    <div className="w-9 h-9 rounded-full border-2 border-border bg-secondary flex-shrink-0 overflow-hidden flex items-center justify-center">
-      {!imgError && player.avatarUrl ? (
-        <img
-          src={player.avatarUrl}
-          alt={player.nickname}
-          className="w-full h-full object-cover"
-          onError={() => setImgError(true)}
-        />
-      ) : (
-        <User className="w-4 h-4 text-muted-foreground" />
-      )}
-    </div>
-  );
-};
+const MAX_SEGMENTS = 20;
 
 const LiveMatchCard = ({ match }: { match: LiveMatch }) => {
   const [p1, p2] = match.players;
   if (!p1 || !p2) return null;
 
-  const isTournament = match.matchType === "tournament";
-  // Progress is the further along of the two — it reads as "how far through
-  // the match are we", not "how far is this particular player".
+  // Progress is the further along of the two: how far through the match is,
+  // not how far one particular player is.
   const answered = Math.max(p1.answered, p2.answered);
-  const total = match.totalQuestions;
-  const leader = p1.score === p2.score ? null : p1.score > p2.score ? p1.userId : p2.userId;
+  const total = match.totalQuestions ?? 0;
+  const segments = Math.min(total, MAX_SEGMENTS);
+  const done = total > 0 ? Math.round((Math.min(answered, total) / total) * segments) : 0;
+  const progress = total ? `, question ${Math.min(answered + 1, total)} of ${total}` : "";
 
   return (
-    <div className="bg-background border border-border rounded-xl p-3">
-      <div className="flex items-center gap-1.5 mb-2.5">
-        {isTournament ? (
-          <Trophy className="w-3.5 h-3.5 text-yellow-400 flex-shrink-0" />
-        ) : (
-          <Swords className="w-3.5 h-3.5 text-accent flex-shrink-0" />
-        )}
-        <span className="text-[11px] font-medium text-muted-foreground truncate">
-          {isTournament
-            ? `${match.tournamentName ?? "Tournament"}${match.roundNumber ? ` · Round ${match.roundNumber}` : ""}`
-            : "1v1 Challenge"}
-        </span>
-        {total != null && (
-          <span className="ml-auto text-[11px] text-muted-foreground flex-shrink-0">
-            Q{Math.min(answered + 1, total)}/{total}
+    <article className="lb-duel" aria-label={`${p1.nickname} ${p1.score}, ${p2.nickname} ${p2.score}${progress}`}>
+      {match.matchType === "tournament" && (
+        <p className="cup">
+          <Trophy className="w-4 h-4 flex-none" />
+          <span className="lb-cut">
+            {match.tournamentName ?? "Tournament"}
+            {match.roundNumber ? `, round ${match.roundNumber}` : ""}
           </span>
-        )}
-      </div>
-
-      <div className="flex items-center gap-2">
-        {[p1, p2].map((player, i) => (
-          <div key={player.userId} className="flex items-center gap-2 flex-1 min-w-0">
-            {i === 1 && (
-              <span className="text-[11px] font-semibold text-muted-foreground flex-shrink-0">vs</span>
-            )}
-            <PlayerAvatar player={player} />
-            <div className="min-w-0 flex-1">
-              <div className="text-xs font-medium text-foreground truncate">{player.nickname}</div>
-              <div
-                className={`text-sm font-bold ${
-                  leader === player.userId ? "text-primary" : "text-muted-foreground"
-                }`}
-              >
-                {player.score}
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {total != null && total > 0 && (
-        <div className="mt-2.5 h-1 bg-muted rounded-full overflow-hidden">
-          <div
-            className="h-full bg-primary rounded-full transition-all duration-500"
-            style={{ width: `${Math.min(Math.round((answered / total) * 100), 100)}%` }}
-          />
-        </div>
+        </p>
       )}
-    </div>
+      {[p1, p2].map((player, i) => (
+        <div key={player.userId} className={`side ${i ? "opp" : "you"}`}>
+          <div className="pic"><Face name={player.nickname} avatar={player.avatarUrl ?? undefined} side={i ? "opp" : "you"} lazy /></div>
+          <div className="who">
+            <span className="lb-cut">{player.nickname}</span>
+            <b className="lb-num">{player.score}</b>
+          </div>
+        </div>
+      ))}
+      {segments > 0 && (
+        <ol aria-hidden="true">
+          {Array.from({ length: segments }, (_, i) => <li key={i} className={i < done ? "done" : ""} />)}
+        </ol>
+      )}
+    </article>
   );
 };
 
 /**
- * "Live Now" — a public window onto matches being played right now, so the
- * lobby feels inhabited instead of empty. Renders nothing when nothing is in
- * play, rather than showing a dead placeholder.
+ * "Live now": matches being played right now, so the lobby feels inhabited.
+ * Renders nothing when nothing is in play and nothing finished recently.
  */
 const LiveMatchesPanel = () => {
   const { matches, results } = useLiveMatches();
-
   const hasLive = matches.length > 0;
-  const hasResults = results.length > 0;
-
-  // Nothing live and nothing recent means there is genuinely no activity to
-  // show, so render nothing rather than an empty shell.
-  if (!hasLive && !hasResults) return null;
+  if (!hasLive && results.length === 0) return null;
 
   return (
-    <section className="bg-card border border-border rounded-xl p-4">
-      <div className="flex items-center gap-2 mb-3">
-        {hasLive ? (
-          <>
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-destructive opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-destructive" />
-            </span>
-            <h2 className="text-sm font-semibold text-foreground">Live Now</h2>
-            <span className="text-xs text-muted-foreground">
-              {matches.length} {matches.length === 1 ? "match" : "matches"} in play
-            </span>
-          </>
-        ) : (
-          <h2 className="text-sm font-semibold text-foreground">Just Finished</h2>
-        )}
-        <Radio className="w-3.5 h-3.5 text-muted-foreground ml-auto" />
+    <section className="lb-live" aria-labelledby="live-title">
+      <div className="lb-head">
+        <h2 id="live-title">{hasLive ? "Live now" : "Just finished"}</h2>
+        {hasLive && <p>{matches.length} {matches.length === 1 ? "match" : "matches"} in play</p>}
       </div>
-
       {hasLive && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {matches.slice(0, 6).map((match) => (
-            <LiveMatchCard key={match.matchId} match={match} />
-          ))}
+        <div className="lb-duels">
+          {matches.slice(0, 6).map((match) => <LiveMatchCard key={match.matchId} match={match} />)}
         </div>
       )}
-
-      {hasResults && (
-        <div className={hasLive ? "mt-3 pt-3 border-t border-border" : ""}>
-          <RecentResultsTicker results={results} />
-        </div>
-      )}
+      <RecentResultsTicker results={results} />
     </section>
   );
 };

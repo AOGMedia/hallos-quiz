@@ -1,0 +1,20 @@
+/* Pieces shared by the wallet, chat and guide pages. Builds on lobby.css (.lb). */
+.sh .lb-card { width: min(560px, 100%); }
+.sh .lb-body { position: relative; }
+.sh .lb-body h2 { padding-right: 60px; font-size: 32px; }
+.sh .lb-body h3 { margin-bottom: 10px; }
+.sh-x { position: absolute; right: 14px; top: 14px; }
+.sh-x:disabled { opacity: .4; }
+.sh-lead { margin: 6px 0 22px; padding-right: 40px; color: var(--soft); }
+.sh-hint { min-height: 23px; margin: 8px 0 18px; color: var(--soft); font-size: 15px; }
+.sh-hint.no { color: #ff8286; }
+
+.pg-title { display: flex; align-items: flex-end; gap: 16px; margin: 6px 0 22px; }
+.pg-title h1 { font: 800 clamp(32px, 4.4vw, 52px)/1.05 var(--head); }
+.pg-title p { color: var(--soft); padding-bottom: 6px; }
+
+@media (max-width: 767px) {
+  .pg-title { margin: 2px 0 14px; }
+  .pg-title p { display: none; }
+  .sh .lb-body h2 { font-size: 28px; }
+}

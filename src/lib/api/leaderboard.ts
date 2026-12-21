@@ -26,8 +26,11 @@ export interface GlobalRankingEntry {
 export interface GlobalLeaderboardResponse {
   success: boolean;
   rankings: GlobalRankingEntry[];
-  userRank: number;
+  /** Null when the player has no quiz stats yet. */
+  userRank: number | null;
   totalPlayers: number;
+  /** The players just above and below the asking player (newer servers). */
+  around?: GlobalRankingEntry[];
 }
 
 export interface LobbyRankingEntry {

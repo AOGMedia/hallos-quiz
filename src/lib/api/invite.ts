@@ -15,14 +15,14 @@ import { getToken } from "@/store/authStore";
 
 const PARENT_APP_URL = import.meta.env.VITE_PARENT_APP_URL ?? "https://www.hallos.net";
 
-/** Absolute URL of an invite on this app — used as the post-signin return target. */
-export const buildInviteUrl = (token: string): string =>
-  `${window.location.origin}/invite/${token}`;
-
-/** Send the user to the parent app's signin, returning them to this invite afterwards. */
-export const redirectToSignin = (token: string): void => {
-  const redirect = encodeURIComponent(buildInviteUrl(token));
-  window.location.href = `${PARENT_APP_URL}/signin?redirect=${redirect}`;
+/**
+ * Send the user to the parent app to sign in (or sign up), then back to this
+ * invite. They return through the parent's own invite page, because that page
+ * hands the session over; coming straight back here would leave them signed out.
+ */
+export const redirectToSignin = (token: string, to: "signin" | "signup" = "signin"): void => {
+  const redirect = encodeURIComponent(`/dashboard/games/invite/${token}`);
+  window.location.href = `${PARENT_APP_URL}/${to}?redirect=${redirect}`;
 };
 
 const inviteClient = axios.create({

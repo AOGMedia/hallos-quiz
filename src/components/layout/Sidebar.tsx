@@ -37,7 +37,8 @@ const Sidebar = ({ activeItem, onNavigate, onExit, unreadCount, hasActivePlay }:
       {/* Mobile hamburger button */}
       <button
         onClick={() => setIsMobileOpen(true)}
-        className="md:hidden fixed top-4 left-4 z-40 p-2 bg-secondary rounded-lg border border-border"
+        aria-label="Open menu"
+        className="shell-burger"
       >
         <Menu className="w-5 h-5" />
       </button>
@@ -53,14 +54,15 @@ const Sidebar = ({ activeItem, onNavigate, onExit, unreadCount, hasActivePlay }:
       {/* Sidebar */}
       <aside className={`
         fixed md:relative inset-y-0 left-0 z-50
-        w-56 h-screen bg-sidebar border-r border-sidebar-border flex flex-col
+        w-56 h-full bg-sidebar flex flex-col flex-none
         transform transition-transform duration-300 ease-in-out
         ${isMobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
       `}>
         {/* Mobile close button */}
         <button
           onClick={() => setIsMobileOpen(false)}
-          className="md:hidden absolute top-4 right-4 p-1 text-muted-foreground hover:text-foreground"
+          aria-label="Close menu"
+          className="md:hidden absolute top-3 right-3 w-11 h-11 grid place-items-center text-muted-foreground hover:text-foreground"
         >
           <X className="w-5 h-5" />
         </button>
@@ -71,23 +73,24 @@ const Sidebar = ({ activeItem, onNavigate, onExit, unreadCount, hasActivePlay }:
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 px-3">
-          <ul className="space-y-1">
+        <nav className="flex-1 overflow-y-auto">
+          <ul>
             {navItems.map((item) => (
               <li key={item.id}>
                 <button
                   onClick={() => handleNavigate(item.id)}
-                  className={activeItem === item.id ? "sidebar-link-active w-full" : "sidebar-link w-full"}
+                  className={`shell-link ${activeItem === item.id ? "on" : ""}`}
+                  aria-current={activeItem === item.id ? "page" : undefined}
                 >
                   <item.icon className="w-5 h-5" />
                   {item.label}
                   {item.id === "chat" && !!unreadCount && unreadCount > 0 && (
-                    <span className="ml-auto flex items-center justify-center min-w-[1.25rem] h-5 px-1.5 rounded-full bg-accent text-accent-foreground text-[11px] font-semibold">
+                    <span className="ml-auto flex items-center justify-center min-w-[1.25rem] h-5 px-1.5 rounded-full bg-[#ff8c42] text-[#1c0d02] text-[12px] font-bold">
                       {unreadCount > 99 ? "99+" : unreadCount}
                     </span>
                   )}
                   {item.id === "tournament" && hasActivePlay && (
-                    <span className="ml-auto w-2.5 h-2.5 rounded-full bg-accent animate-pulse" />
+                    <span className="ml-auto w-2.5 h-2.5 rounded-full bg-[#ff8c42] animate-pulse" />
                   )}
                 </button>
               </li>
@@ -96,8 +99,8 @@ const Sidebar = ({ activeItem, onNavigate, onExit, unreadCount, hasActivePlay }:
         </nav>
 
         {/* Exit */}
-        <div className="p-3 border-t border-sidebar-border">
-          <button onClick={onExit} className="sidebar-link w-full">
+        <div className="py-3">
+          <button onClick={onExit} className="shell-link">
             <ArrowLeft className="w-5 h-5" />
             Exit
           </button>

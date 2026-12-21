@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate, useLocation, Outlet } from "react-router-dom";
 import Sidebar, { type NavItem } from "./Sidebar";
 import TopBar from "./TopBar";
+import "./shell.css";
 import ExitConfirmModal from "@/components/modals/ExitConfirmModal";
 import IncomingChallengeModal from "@/components/modals/IncomingChallengeModal";
 import { avatars } from "@/data/gameData";
@@ -270,7 +271,7 @@ const AppLayout = () => {
   };
 
   return (
-    <div className="flex h-screen bg-background">
+    <div className="shell">
       <Sidebar
         activeItem={activeNav}
         onNavigate={handleNavigate}
@@ -291,7 +292,7 @@ const AppLayout = () => {
         />
         <ActiveTournamentPlayBanner />
         {/* Each child route renders here */}
-        <Outlet context={{ userProfile, searchQuery }} />
+        <Outlet context={{ userProfile, searchQuery, onSearchChange: setSearchQuery }} />
       </div>
 
       {showExit && (
@@ -306,7 +307,6 @@ const AppLayout = () => {
           challenger={{
             name: incomingChallenge.challenger.nickname,
             avatar: incomingChallenge.challenger.avatarUrl,
-            points: incomingChallenge.challenger.chutaBalance,
           }}
           me={{ name: userProfile.nickname, avatar: userProfile.avatar }}
           categories={[incomingChallenge.categoryName]}

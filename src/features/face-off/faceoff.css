@@ -1,0 +1,223 @@
+/* The head-to-head game: intro, question screen, results. Everything is scoped
+   under .fo. Movement uses transform and opacity only, so it stays smooth on
+   low-end phones. */
+.fo {
+  --panel: #111a3c; --key: #1a2654; --edge: #070b1c; --line: #2a3870; --soft: #a9b4dc; --off: #1c2856;
+  --you: #7c3aed; --you-ink: #b794ff; --opp: #ff8c42; --opp-ink: #1c0d02; --ok: #1fbf6b; --no: #e5484d;
+  --head: Outfit, Inter, system-ui, sans-serif;
+  position: relative; min-height: 100vh; min-height: 100dvh; overflow-x: clip;
+  background: #080e24; color: #fff; font: 500 16px/1.5 Inter, system-ui, sans-serif;
+}
+.fo * { min-width: 0; }
+.fo button { -webkit-tap-highlight-color: transparent; }
+.fo button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.fo h1, .fo h2, .fo .fo-num { font-family: var(--head); line-height: 1.05; text-wrap: balance; }
+.fo .fo-num { font-variant-numeric: tabular-nums; }
+.fo-beams { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* Intro */
+.fo-vs { position: fixed; inset: 0; overflow: hidden; z-index: 20; }
+.fo-half { position: absolute; inset: 0; }
+.fo-half .fo-pic { position: absolute; width: 100%; height: 62%; }
+.fo-half h2 { position: absolute; max-width: 88%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(40px, 11vw, 112px); font-weight: 800; padding: .06em .3em .1em; transform: skewX(-10deg); }
+.fo-half.a { clip-path: polygon(0 0, 100% 0, 100% 42%, 0 58%); animation: fo-left .5s cubic-bezier(.2,.9,.2,1) both; }
+.fo-half.b { clip-path: polygon(0 58%, 100% 42%, 100% 100%, 0 100%); animation: fo-right .5s cubic-bezier(.2,.9,.2,1) both; }
+.fo-half.a .fo-pic { top: 0; }
+.fo-half.b .fo-pic { bottom: 0; }
+.fo-half.a h2 { left: -10px; padding-left: .5em; top: 5%; background: var(--you); }
+.fo-half.b h2 { right: -10px; padding-right: .5em; bottom: 5%; background: var(--opp); color: var(--opp-ink); }
+.fo-count { position: absolute; left: 50%; top: 50%; width: 124px; height: 108px; margin: -54px 0 0 -62px; display: grid; place-items: center; background: #fff; color: #0a1230; clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%); font: 800 64px/1 var(--head); }
+.fo-count span { animation: fo-hit .3s cubic-bezier(.2,1.2,.4,1); }
+@media (min-aspect-ratio: 1/1) {
+  .fo-half .fo-pic { width: 58%; height: 100%; }
+  .fo-half.a { clip-path: polygon(0 0, 57% 0, 43% 100%, 0 100%); }
+  .fo-half.b { clip-path: polygon(57% 0, 100% 0, 100% 100%, 43% 100%); }
+  .fo-half.a .fo-pic { left: 0; }
+  .fo-half.b .fo-pic { right: 0; }
+  .fo-half h2 { max-width: 44%; }
+  .fo-half.a h2 { top: auto; bottom: 9%; }
+  .fo-half.b h2 { bottom: auto; top: 9%; }
+}
+
+/* Question screen */
+.fo-play { position: relative; min-height: 100vh; min-height: 100dvh; display: grid; grid-template: "you opp" auto "mid mid" 1fr / 1fr 1fr; max-width: 1680px; margin: auto; }
+.fo-side { position: relative; transition: opacity .25s; }
+.fo-side.you { grid-area: you; }
+.fo-side.opp { grid-area: opp; }
+.fo-side.off { opacity: .5; }
+.fo-side .fo-pic { position: relative; height: clamp(84px, min(32vw, 17vh), 230px); overflow: hidden; }
+.fo-side .fo-face { object-position: 50% 38%; transition: transform .35s cubic-bezier(.2,.9,.3,1.2); }
+.fo-side:not(.off) .fo-face { transform: scale(1.07); }
+.fo-side.you .fo-pic { clip-path: polygon(0 0, 100% 0, 90% 100%, 0 100%); }
+.fo-side.opp .fo-pic { clip-path: polygon(10% 0, 100% 0, 100% 100%, 0 100%); }
+.fo-plate { display: flex; align-items: center; gap: 8px; padding: 6px 14px 7px 16px; width: 94%; font: 700 17px/1.2 var(--head); }
+.you .fo-plate { background: var(--you); clip-path: polygon(0 0, 100% 0, 95% 100%, 0 100%); }
+.opp .fo-plate { background: var(--opp); color: var(--opp-ink); margin-left: auto; flex-direction: row-reverse; clip-path: polygon(5% 0, 100% 0, 100% 100%, 0 100%); padding: 6px 16px 7px 14px; }
+.fo-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fo-plate .fo-num { flex: none; margin-inline-start: auto; font-size: 30px; font-weight: 800; }
+.opp .fo-plate .fo-num { margin-inline: 0 auto; }
+.fo-plate .fo-num.up { animation: fo-up .4s cubic-bezier(.2,1.6,.4,1); }
+.fo-ai { flex: none; font: 700 13px/1 Inter, sans-serif; background: var(--opp-ink); color: var(--opp); padding: 3px 5px; border-radius: 4px; }
+.fo-side.good .fo-pic::after, .fo-side.bad .fo-pic::after { content: ""; position: absolute; inset: 0; animation: fo-flash .5s both; }
+.fo-side.good .fo-pic::after { background: var(--ok); }
+.fo-side.bad .fo-pic::after { background: var(--no); }
+.fo-side.bad .fo-face { animation: fo-shake .4s; }
+
+.fo-mid { grid-area: mid; padding: 14px 16px 12px; display: flex; flex-direction: column; max-width: 720px; width: 100%; margin: auto; align-self: stretch; }
+.fo-track { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 5px; margin-bottom: 14px; }
+.fo-track li { display: grid; gap: 3px; transform: skewX(-14deg); }
+.fo-track i { height: 8px; background: var(--off); }
+.fo-track li.now i { background: #475796; }
+.fo-track li i.r1 { background: var(--you-ink); }
+.fo-track li i.r2 { background: var(--opp); }
+.fo-track li i.x { background: none; box-shadow: inset 0 0 0 2px #3c4a86; }
+.fo-q { display: flex; flex-direction: column; justify-content: center; min-height: 100px; }
+.fo-meta { display: flex; justify-content: space-between; color: var(--soft); font-size: 15px; margin-bottom: 8px; }
+.fo-q h1 { font-size: clamp(23px, 5.6vw, 38px); font-weight: 700; line-height: 1.16; overflow-wrap: anywhere; }
+.fo-q h1.long { font-size: clamp(19px, 4.4vw, 28px); line-height: 1.25; }
+.fo-clock { display: flex; align-items: center; gap: 12px; margin: 14px 0; }
+.fo-clock div { flex: 1; height: 10px; background: var(--off); transform: skewX(-14deg); overflow: hidden; }
+.fo-clock i { display: block; height: 100%; background: #fff; transform-origin: 0 0; }
+.fo-clock i.run { animation: fo-drain 10s linear forwards; }
+.fo-clock b { width: 1.5em; text-align: right; font: 800 24px/1 var(--head); }
+.fo-clock.hot i { background: var(--no); }
+.fo-clock.hot b { color: #ff8286; animation: fo-beat 1s infinite; }
+/* The AI's turn: its own short clock, in its colour. */
+.fo-clock.opp i { background: var(--opp); }
+.fo-clock.opp i.run { animation-duration: 5s; }
+.fo-clock.opp b { color: var(--opp); }
+.fo-opts { position: relative; display: grid; gap: 12px; }
+@media (min-width: 600px) { .fo-opts { grid-template-columns: 1fr 1fr; } }
+/* The right-hand gutter is always reserved for the two faces, so nothing ever moves when they land. */
+.fo-opt { display: flex; align-items: center; gap: 14px; text-align: left; min-height: 62px; padding: 8px 58px 8px 8px; background: var(--key); border-radius: 12px; box-shadow: 0 5px 0 var(--edge), inset 0 0 0 1px var(--line); font: 600 18px/1.25 Inter, sans-serif; overflow-wrap: anywhere; transition: transform .08s, box-shadow .08s, background .15s, opacity .2s; animation: fo-deal .32s cubic-bezier(.2,.9,.3,1.1) backwards; animation-delay: calc(var(--i) * 55ms); }
+.fo-opt em { font: 800 20px/1 var(--head); width: 44px; height: 46px; flex: none; display: grid; place-items: center; background: #2b3a78; clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%); transition: background .15s; }
+@media (hover: hover) { .fo-opt:enabled:hover { background: #233269; } }
+.fo-opt:enabled:active, .fo-opt.mine { transform: translateY(4px); box-shadow: 0 1px 0 var(--edge), inset 0 0 0 1px var(--line); }
+.fo-opt.mine { background: var(--you); }
+.fo-opt.mine em { background: #5a1fc4; }
+.fo-opt:disabled { cursor: default; }
+.fo-opts.locked .fo-opt { opacity: .55; }
+.fo-opt.right { background: var(--ok); color: #03200f; box-shadow: 0 5px 0 #0b6b39; animation: fo-win .45s cubic-bezier(.2,1.5,.4,1); }
+.fo-opt.right em { background: #0b6b39; color: #fff; }
+.fo-opt.miss { background: #5d1f30; box-shadow: 0 1px 0 var(--edge); animation: fo-shake .4s; }
+.fo-opt.miss em { background: var(--no); }
+.fo-opt.dim { opacity: .38; animation: none; }
+.fo-tok { position: absolute; left: 0; top: 0; z-index: 3; width: 38px; height: 38px; border-radius: 50%; overflow: hidden; border: 3px solid; pointer-events: none; transition: transform .3s cubic-bezier(.3,1.3,.5,1); animation: fo-show .15s; }
+.fo-tok.you { border-color: var(--you-ink); }
+.fo-tok.opp { border-color: var(--opp); }
+.fo-tok .fo-face { transform: scale(1.25); }
+.fo-tok .fo-initial { font-size: 17px; }
+.fo-tok.land .fo-face { animation: fo-land .35s; }
+.fo-say { min-height: 30px; margin: 16px 0 0; text-align: center; font: 700 20px/1.3 var(--head); }
+.fo-say span { display: inline-block; animation: fo-pop .3s cubic-bezier(.2,1.4,.4,1); }
+.fo-times { display: flex; justify-content: center; gap: 10px; height: 32px; margin-top: 8px; font: 700 16px/1 var(--head); }
+.fo-times b { display: flex; align-items: center; padding: 0 16px; background: var(--off); clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); white-space: nowrap; max-width: 60%; }
+.fo-times b.you.fast { background: var(--you); }
+.fo-times b.opp.fast { background: var(--opp); color: var(--opp-ink); }
+.fo-foot { display: flex; justify-content: center; gap: 8px; margin-top: auto; padding-top: 12px; }
+.fo-foot button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 8px; font-size: 14px; color: var(--soft); }
+.fo-foot button:hover { background: var(--panel); color: #fff; }
+.fo-offline { position: fixed; z-index: 12; left: 50%; top: 10px; transform: translateX(-50%); width: max-content; max-width: 92vw; padding: 10px 16px; border-radius: 8px; background: #ffc53d; color: #231a00; font-size: 14px; font-weight: 600; text-align: center; }
+.fo-fly { position: fixed; left: 0; top: 0; z-index: 11; font: 800 30px/1 var(--head); pointer-events: none; color: #fff; }
+/* Shorter phones: everything still fits on one screen. */
+@media (max-height: 800px) and (max-width: 899px) {
+  .fo-side .fo-pic { height: 12.5vh; }
+  .fo-q { min-height: 84px; }
+  .fo-opts { gap: 10px; }
+  .fo-opt { min-height: 56px; padding-block: 5px; }
+  .fo-clock { margin: 10px 0 12px; }
+  .fo-say { margin-top: 12px; }
+  .fo-foot { padding-top: 4px; }
+}
+@media (max-height: 700px) and (max-width: 599px) {
+  .fo-side .fo-pic { height: 56px; }
+  .fo-mid { padding-block: 10px 4px; }
+  .fo-track { margin-bottom: 8px; }
+  .fo-q { min-height: 64px; }
+  .fo-meta { margin-bottom: 4px; }
+  .fo-opts { gap: 8px; }
+  .fo-opt { min-height: 50px; }
+  .fo-foot { padding-top: 0; }
+  .fo-opt em { height: 40px; }
+  .fo-clock { margin: 8px 0 10px; }
+  .fo-say { margin-top: 8px; }
+  .fo-times { margin-top: 4px; }
+}
+@media (min-width: 900px) {
+  .fo-play { grid-template: "you mid opp" 1fr / minmax(200px, 270px) 1fr minmax(200px, 270px); }
+  .fo-side { display: flex; flex-direction: column; height: 100vh; position: sticky; top: 0; }
+  .fo-side .fo-pic { flex: 1; height: auto; }
+  .fo-side .fo-face { object-position: 50% 30%; position: absolute; inset: 0; }
+  .fo-side.you .fo-pic { clip-path: polygon(0 0, 100% 0, 84% 100%, 0 100%); }
+  .fo-side.opp .fo-pic { clip-path: polygon(0 0, 100% 0, 100% 100%, 16% 100%); }
+  .fo .fo-plate { width: 100%; padding: 16px 22px; font-size: 22px; clip-path: none; }
+  .fo-plate .fo-num { font-size: 54px; }
+  .fo-mid { justify-content: center; padding: 24px 28px 16px; }
+  .fo-track { margin-bottom: 30px; }
+  .fo-track i { height: 11px; }
+  .fo-q { min-height: 150px; }
+  .fo-opt { min-height: 72px; }
+  .fo-foot { margin-top: 28px; }
+}
+
+/* Results */
+.fo-end { position: relative; padding-bottom: 48px; }
+.fo-bill { display: grid; grid-template-columns: 1fr 1fr; height: clamp(200px, 36vh, 400px); max-width: 1180px; margin: auto; }
+.fo-bill > div { overflow: hidden; transition: opacity .4s; }
+.fo-bill .fo-face { object-position: 50% 22%; }
+.fo-bill .l { clip-path: polygon(0 0, 100% 0, 88% 100%, 0 100%); }
+.fo-bill .r { clip-path: polygon(12% 0, 100% 0, 100% 100%, 0 100%); }
+.fo-bill .lost { opacity: .35; }
+.fo-bill .won { animation: fo-rise .5s cubic-bezier(.2,1.1,.3,1) both; }
+@media (min-width: 900px) { .fo-bill .fo-face { object-position: 50% 52%; } }
+.fo-sum { position: relative; max-width: 860px; margin: auto; padding: 0 16px; }
+.fo-score { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: -34px; font: 800 clamp(52px, 13vw, 92px)/1 var(--head); }
+.fo-score b { padding: .04em .28em .08em; width: max-content; transform: skewX(-10deg); }
+.fo-score b:first-child { background: var(--you); justify-self: end; }
+.fo-score b:last-child { background: var(--opp); color: var(--opp-ink); }
+.fo-sum h1 { text-align: center; font-size: clamp(34px, 8vw, 60px); font-weight: 800; margin: 22px 0 6px; overflow-wrap: anywhere; }
+.fo-why { text-align: center; color: var(--soft); margin: 0 0 22px; font-size: 17px; text-wrap: balance; }
+.fo-total { display: grid; grid-template-columns: 1fr auto 1fr; gap: 16px; align-items: center; border-block: 1px solid #202c5c; padding: 12px 0; margin-bottom: 22px; color: var(--soft); font-size: 15px; text-align: center; }
+.fo-total b { font-size: 24px; font-weight: 800; color: var(--you-ink); text-align: right; }
+.fo-total b:last-child { color: var(--opp); text-align: left; }
+.fo-total.key b { font-size: 34px; }
+.fo-go { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px 12px; margin-bottom: 34px; }
+.fo-go button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; padding: 8px 12px; border-radius: 12px; font: 700 17px/1.15 var(--head); background: var(--key); box-shadow: 0 5px 0 var(--edge); }
+.fo-go button svg { flex: none; }
+.fo-go button { overflow-wrap: anywhere; }
+.fo-go button.main { background: #fff; color: #0a1230; box-shadow: 0 5px 0 #8d97c2; }
+.fo-go button:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--edge); }
+.fo-list h2 { font-size: 24px; font-weight: 700; margin-bottom: 6px; }
+.fo-row { display: grid; grid-template-columns: 1fr 52px 52px; gap: 8px; align-items: center; padding: 12px 0; border-top: 1px solid #202c5c; }
+.fo-row.head { border: 0; padding: 0 0 8px; font-size: 14px; color: var(--soft); text-align: center; }
+.fo-row.head span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fo-row p { line-height: 1.35; overflow-wrap: anywhere; }
+.fo-row small { display: block; overflow-wrap: anywhere; font-size: 15px; line-height: 1.4; color: var(--soft); margin-top: 2px; }
+.fo-row small.ans { color: #59dc98; }
+.fo-cell { display: grid; justify-items: center; gap: 4px; font-size: 13px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.fo-mark { width: 34px; height: 30px; display: grid; place-items: center; clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%); background: #202c5c; color: #8e9bcd; }
+.fo-mark.you { background: var(--you); color: #fff; }
+.fo-mark.opp { background: var(--opp); color: var(--opp-ink); }
+.fo-bit { position: fixed; top: -20px; width: 10px; height: 18px; z-index: 10; pointer-events: none; animation: fo-fall 2s cubic-bezier(.3,.2,.6,1) both; }
+
+@keyframes fo-left { from { transform: translateX(-100%); } }
+@keyframes fo-right { from { transform: translateX(100%); } }
+@keyframes fo-show { from { opacity: 0; } }
+@keyframes fo-hit { from { transform: scale(1.9); opacity: 0; } }
+@keyframes fo-deal { from { transform: translateY(22px); opacity: 0; } }
+@keyframes fo-win { 40% { transform: scale(1.045); } }
+@keyframes fo-shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+@keyframes fo-land { 40% { transform: scale(1.7); } }
+@keyframes fo-pop { from { transform: scale(.8); opacity: 0; } }
+@keyframes fo-up { 40% { transform: scale(1.35); } }
+@keyframes fo-beat { 50% { transform: scale(1.18); } }
+@keyframes fo-flash { from { opacity: .75; } to { opacity: 0; } }
+@keyframes fo-rise { from { transform: translateY(40px); opacity: 0; } }
+@keyframes fo-drain { to { transform: scaleX(0); } }
+@keyframes fo-fall { to { transform: translate(var(--dx), 108vh) rotate(var(--r)); opacity: .9; } }
+@media (prefers-reduced-motion: reduce) {
+  .fo *, .fo *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
+  .fo .fo-clock i.run { animation-duration: 10s !important; }
+  .fo .fo-clock.opp i.run { animation-duration: 5s !important; }
+  .fo-bit { display: none; }
+}

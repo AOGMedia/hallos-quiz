@@ -1,0 +1,6 @@
+/* A player's picture. Needs --head from whatever it sits in (.fo or .lb). */
+.fo-face { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fo-initial { width: 100%; height: 100%; display: grid; place-items: center; font: 800 64px/1 var(--head); }
+/* Some avatars are see-through line drawings: they need a colour behind them. */
+.fo-you-bg { background: #5b2bb0; }
+.fo-opp-bg { background: #b65a22; }

@@ -20,6 +20,8 @@ export const submitAnswer = (payload: {
   questionId: string;
   answer: string;
   timeInSeconds: number;
+  /** The exact time taken, to the thousandth. */
+  answerSeconds?: number;
 }): void => {
   const socket = getSocket();
 
@@ -52,11 +54,14 @@ async function submitAnswerViaRest(payload: {
   questionId: string;
   answer: string;
   timeInSeconds: number;
+  /** The exact time taken, to the thousandth. */
+  answerSeconds?: number;
 }) {
   const res = await apiClient.post(`/api/quiz/lobby/match/${payload.matchId}/answer`, {
     questionId: payload.questionId,
     answerId: payload.answer,
     clientTimestamp: Math.floor(Date.now() - payload.timeInSeconds * 1000),
+    answerSeconds: payload.answerSeconds,
   });
   return res.data;
 }
