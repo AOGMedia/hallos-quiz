@@ -18,6 +18,8 @@ import {
   onChallengeDeclinedScoped,
   onChallengeTimeoutScoped,
   onChallengeCounterScoped,
+  onChallengeSeenScoped,
+  type ChallengeAcceptedPayload,
 } from "@/lib/socket/events";
 import { joinMatch } from "@/lib/socket/emitters";
 import AiOpponentsSection from "@/features/ai-opponents/AiOpponentsSection";
@@ -58,6 +60,14 @@ const Lobby = () => {
   const [challengeError, setChallengeError] = useState<string | null>(null);
   const [counterOffer, setCounterOffer] = useState<{ amount: number; opponentNickname: string; challengeId: string } | null>(null);
   const activeChallengeIdRef = useRef<string | null>(null);
+  // The player we challenged has it on their screen.
+  const [seen, setSeen] = useState(false);
+  const seenIds = useRef(new Set<string>());
+  // Their "accepted" can beat our own request back: held until we know our challenge id.
+  const earlyAccept = useRef<ChallengeAcceptedPayload | null>(null);
+  const startAccepted = useRef<(payload: ChallengeAcceptedPayload) => void>(() => {});
+  const waitingRef = useRef(false);
+  useEffect(() => { waitingRef.current = modalState === "waiting"; }, [modalState]);
 
   // AI players: who the player picked, and (for a rematch) the category to start straight away.
   const location = useLocation();
@@ -93,7 +103,7 @@ const Lobby = () => {
 
   // Enable polling for active match ONLY when in waiting state (challenger waiting for opponent)
   const isPollingForMatch = modalState === "waiting";
-  const { data: activeMatchData } = useActiveMatch({ enabled: isPollingForMatch });
+  const { data: activeMatchData } = useActiveMatch({ enabled: isPollingForMatch, waitingFor: challengeId });
 
   // Clean stale match data on Lobby mount — prevents zombie redirects
   useEffect(() => {
@@ -120,7 +130,18 @@ const Lobby = () => {
       // (it needs to whisk the user into /game no matter which page they're
       // on, not just while Lobby happens to be mounted).
       if (payload.tournamentId) return;
-      if (activeChallengeIdRef.current && activeChallengeIdRef.current !== payload.challengeId) return;
+      // Only OUR challenge, accepted, opens a game. Anything else (an old message
+      // replayed after a reconnect, a game started from an invite) used to pull
+      // the player into a game they never saw accepted.
+      const waitingFor = activeChallengeIdRef.current;
+      if (!waitingFor) {
+        if (waitingRef.current) earlyAccept.current = payload;
+        return;
+      }
+      if (waitingFor !== payload.challengeId) return;
+      startAccepted.current(payload);
+    };
+    startAccepted.current = (payload: import("@/lib/socket/events").ChallengeAcceptedPayload) => {
       soundEngine.stopBellLoop();
       soundEngine.play("start_challenge");
       setModalState("accepted");
@@ -167,6 +188,10 @@ const Lobby = () => {
     const unsubDeclined = onChallengeDeclinedScoped(handleDeclined);
     const unsubTimeout = onChallengeTimeoutScoped(handleTimeout);
     const unsubCounter = onChallengeCounterScoped(handleCounter);
+    const unsubSeen = onChallengeSeenScoped(({ challengeId: id }) => {
+      seenIds.current.add(id);
+      if (id === activeChallengeIdRef.current) setSeen(true);
+    });
 
     // challenge_accepted is bound directly to the socket with its own handler
     // reference — deliberately NOT via the shared onChallengeAccepted /
@@ -204,6 +229,7 @@ const Lobby = () => {
       unsubDeclined();
       unsubTimeout();
       unsubCounter();
+      unsubSeen();
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -219,19 +245,16 @@ const Lobby = () => {
     if (!match.questions || match.questions.length === 0) return;
     if (!match.matchId) return;
 
-    // CRITICAL: Only act on this match if it corresponds to the challenge we just created.
-    // This prevents ghost redirects from old/unrelated matches.
-    // In this backend, matchId === challengeId, so compare against our tracked challenge.
-    const currentChallengeId = activeChallengeIdRef.current;
-    if (currentChallengeId && match.matchId !== currentChallengeId) {
-      return; // Not our match — ignore
-    }
+    // CRITICAL: Only act on the challenge we just created (its match has the same id).
+    // Until its id is known, no match can be ours: it would be an old one.
+    if (!challengeId || match.matchId !== challengeId) return;
 
     // Never start a match we can't name a real opponent for. This used to fall
     // back to `{ name: "Opponent", avatar: "" }`, which put the player into a
     // real, wagered game against nobody — no answers could ever arrive from
     // "them", so it hung until the AFK/forfeit sweep resolved it.
-    if (!match.challenger?.userId) {
+    const { opponent } = match;
+    if (!opponent?.userId) {
       console.warn("[Lobby] Match arrived without a real opponent — not starting", match.matchId);
       return;
     }
@@ -244,14 +267,14 @@ const Lobby = () => {
     sessionStorage.setItem("currentMatch", JSON.stringify({
       matchId: match.matchId,
       player1: { name: userProfile.nickname, avatar: userProfile.avatar },
-      player2: { userId: match.challenger.userId, name: match.challenger.nickname, avatar: match.challenger.avatarUrl },
+      player2: { userId: opponent.userId, name: opponent.nickname, avatar: opponent.avatarUrl },
       questions: match.questions,
       challengerId: match.challengerId,
     }));
 
     joinMatch(match.matchId);
     setTimeout(() => navigate("/game"), 800);
-  }, [activeMatchData, isPollingForMatch, navigate, userProfile]);
+  }, [activeMatchData, isPollingForMatch, challengeId, navigate, userProfile]);
 
   const players = (data?.players ?? []).filter((p) =>
     searchQuery === "" || p.nickname.toLowerCase().includes(searchQuery.toLowerCase())
@@ -283,6 +306,10 @@ const Lobby = () => {
 
   const handleConfirmChallenge = () => {
     if (!selectedPlayer) return;
+    activeChallengeIdRef.current = null;
+    earlyAccept.current = null;
+    setChallengeId(null);
+    setSeen(false);
     setModalState("waiting");
 
     createChallenge(
@@ -296,6 +323,10 @@ const Lobby = () => {
           if (data.success) {
             setChallengeId(data.challengeId);
             activeChallengeIdRef.current = data.challengeId;
+            if (seenIds.current.has(data.challengeId)) setSeen(true);
+            const early = earlyAccept.current;
+            earlyAccept.current = null;
+            if (early?.challengeId === data.challengeId) startAccepted.current(early);
           } else {
             setChallengeError("Failed to create challenge");
             setModalState("confirm");
@@ -307,6 +338,12 @@ const Lobby = () => {
         },
       }
     );
+  };
+
+  // Resend after time ran out: withdraw the old one (its points come back) and send it again.
+  const handleResend = () => {
+    if (challengeId) cancelChallenge(challengeId);
+    handleConfirmChallenge();
   };
 
   const handleCancelChallenge = () => {
@@ -327,6 +364,8 @@ const Lobby = () => {
     setChallengeError(null);
     setCounterOffer(null);
     activeChallengeIdRef.current = null;
+    earlyAccept.current = null;
+    setSeen(false);
   };
 
   const me = { name: userProfile.nickname, avatar: userProfile.avatar };
@@ -543,7 +582,8 @@ const Lobby = () => {
           onConfirm={isCreatingChallenge ? undefined : handleConfirmChallenge}
           error={challengeError}
           onCancel={handleCancelChallenge}
-          onResend={() => setModalState("waiting")}
+          onResend={handleResend}
+          seen={seen}
           onEditTerms={() => setModalState("challenge")}
           onBackToLobby={closeModal}
           onTimeout={() => setModalState("timeout")}

@@ -5,6 +5,11 @@ export const joinMatch = (matchId: string): void => {
   getSocket().emit("join_match", { matchId });
 };
 
+/** Tells the challenger their challenge is on this player's screen. */
+export const sayChallengeSeen = (challengeId: string): void => {
+  getSocket().emit("challenge_seen", { challengeId });
+};
+
 export const getOnlinePlayers = (page: number, limit: number): void => {
   getSocket().emit("get_online_players", { page, limit });
 };

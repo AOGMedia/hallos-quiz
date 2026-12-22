@@ -30,6 +30,7 @@ export interface Challenge {
   id: string;
   creatorId: number;
   creatorUsername: string;
+  challengerId?: number;
   challengerNickname?: string;
   challengerAvatar?: string;
   challengerWins?: number;
@@ -47,6 +48,8 @@ export interface GetChallengesParams {
   status?: ChallengeStatus;
   page?: number;
   limit?: number;
+  /** Only challenges sent to me (servers without it send the whole board: filter by opponentId too). */
+  forMe?: boolean;
 }
 
 export interface GetChallengesResponse {

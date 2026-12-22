@@ -73,17 +73,18 @@ export function useCancelChallenge() {
   });
 }
 
-export function useActiveMatch(options?: { enabled?: boolean }) {
+/** Asks every 3 seconds whether the game `waitingFor` has started. */
+export function useActiveMatch({ enabled, waitingFor }: { enabled: boolean; waitingFor: string | null }) {
   return useQuery({
     queryKey: ["lobby", "active-match"],
     queryFn: () => getActiveMatch(),
     refetchInterval: (query) => {
-      // If we found a match, stop polling
-      if (query.state.data?.match) return false;
+      // Stop only at the game being waited for: an older one may still be open.
+      if (waitingFor && query.state.data?.match?.matchId === waitingFor) return false;
       // Otherwise poll every 3 seconds to sync UX
       return 3000;
     },
     // Only enable when explicitly needed (e.g. in Lobby "Waiting" state)
-    enabled: options?.enabled ?? false,
+    enabled,
   });
 }

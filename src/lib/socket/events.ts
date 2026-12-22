@@ -523,6 +523,15 @@ export const onChallengeCounterScoped = (
   return () => { socket.off("challenge_counter", cb); };
 };
 
+/** The player you challenged has your challenge on their screen. */
+export const onChallengeSeenScoped = (
+  cb: (data: { challengeId: string }) => void
+): (() => void) => {
+  const socket = getSocket();
+  socket.on("challenge_seen", cb);
+  return () => { socket.off("challenge_seen", cb); };
+};
+
 export const onChallengeCancelledScoped = (
   cb: (data: { challengeId: string }) => void
 ): (() => void) => {
