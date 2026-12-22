@@ -1,5 +1,5 @@
 import { AlertCircle } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ChallengeSheet from "@/features/lobby/ChallengeSheet";
 import Terms from "@/features/lobby/Terms";
 
@@ -33,6 +33,8 @@ interface ChallengeStatusModalProps {
   onAcceptCounter?: () => void;
   onDeclineCounter?: () => void;
   onTimeout?: () => void;
+  /** The other player has the challenge on their screen. */
+  seen?: boolean;
 }
 
 const ChallengeStatusModal = ({
@@ -52,11 +54,21 @@ const ChallengeStatusModal = ({
   onAcceptCounter,
   onDeclineCounter,
   onTimeout,
+  seen = false,
 }: ChallengeStatusModalProps) => {
   const [countdown, setCountdown] = useState(59);
+  const lastType = useRef(type);
 
   useEffect(() => {
+    // A fresh wait (first send or Resend) gets a full clock. It used to stay at 0
+    // after a timeout, so Resend timed out again at once and seemed to do nothing.
+    const fresh = type === "waiting" && lastType.current !== "waiting";
+    lastType.current = type;
     if (type !== "waiting") return;
+    if (fresh && countdown !== 59) {
+      setCountdown(59);
+      return;
+    }
     if (countdown <= 0) {
       // Auto-transition: countdown expired, trigger timeout UI
       onTimeout?.();
@@ -88,6 +100,7 @@ const ChallengeStatusModal = ({
         {type === "waiting" && (
           <>
             <h2>Waiting for {player.name}</h2>
+            <p className="sub" role="status">{seen ? `${player.name} has seen your challenge.` : `Sent. ${player.name} hasn't opened it yet.`}</p>
             <div className="lb-clock" role="timer" aria-label={`${countdown} seconds left`}>
               <div><i style={{ transform: `scaleX(${Math.max(0, countdown - 1) / 59})` }} /></div>
               <b>{countdown}</b>

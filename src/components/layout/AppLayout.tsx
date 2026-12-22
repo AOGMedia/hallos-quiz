@@ -4,20 +4,14 @@ import Sidebar, { type NavItem } from "./Sidebar";
 import TopBar from "./TopBar";
 import "./shell.css";
 import ExitConfirmModal from "@/components/modals/ExitConfirmModal";
-import IncomingChallengeModal from "@/components/modals/IncomingChallengeModal";
 import { avatars } from "@/data/gameData";
 import { getSocket } from "@/lib/socket/socket";
 import {
-  onIncomingChallengeScoped,
-  onChallengeCancelledScoped,
   onPlayersUpdatedScoped,
   onMatchStateRestoredScoped,
-  type IncomingChallengePayload,
 } from "@/lib/socket/events";
-import { joinMatch } from "@/lib/socket/emitters";
 import { onChatUnreadUpdateScoped } from "@/lib/socket/chatEvents";
 import { fetchQuizProfile } from "@/lib/api/quizProfile";
-import { useAcceptChallenge, useDeclineChallenge, useCounterOffer } from "@/hooks/useChallenge";
 import { useChutaBalance } from "@/hooks/useChutaWallet";
 import { useUnreadCount } from "@/hooks/useChat";
 import { useMyActiveTournamentPlay } from "@/hooks/useTournament";
@@ -93,16 +87,9 @@ const AppLayout = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [showExit, setShowExit] = useState(false);
-  const [incomingChallenge, setIncomingChallenge] = useState<IncomingChallengePayload | null>(null);
   const [onlineCount, setOnlineCount] = useState(0);
-  const [acceptingChallenge, setAcceptingChallenge] = useState(false);
-  const [acceptError, setAcceptError] = useState<string | null>(null);
-  const [counterOfferError, setCounterOfferError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
 
-  const { mutate: acceptChallenge } = useAcceptChallenge();
-  const { mutate: declineChallenge } = useDeclineChallenge();
-  const { mutate: sendCounter } = useCounterOffer();
   const queryClient = useQueryClient();
 
   // Sidebar chat badge — self-healing 30s poll (see useUnreadCount), plus an
@@ -175,36 +162,9 @@ const AppLayout = () => {
     }
   }, [hasProfile, profileNickname]);
 
-  // Listen for incoming challenges globally.
-  //
-  // Mounted once for the whole session, deliberately. This effect used to
-  // depend on `location.pathname` and `profileNickname`, so it tore down and
-  // re-registered on every navigation and again the moment a returning user's
-  // nickname resolved. Because the cleanup used the by-name helpers
-  // (offIncomingChallenge -> socket.off("challenge_received")), which remove
-  // EVERY listener for an event rather than just this one, any challenge that
-  // arrived inside that teardown window was dropped entirely: the modal simply
-  // never appeared and the user had to refresh to see it. Scoped subscriptions
-  // plus an empty dependency array mean the listener is bound once and stays
-  // bound, so an inbound challenge is always caught.
-  //
-  // The `hasProfile` guard was also removed: it delayed registration until the
-  // profile resolved, leaving a window where challenges were missed. State
-  // setters are safe to call regardless, and the modal only renders once
-  // userProfile exists.
+  // Challenges sent to this player are shown app-wide by IncomingChallenges
+  // (mounted in App.tsx), so they reach every screen, not just these.
   useEffect(() => {
-    const unsubChallenge = onIncomingChallengeScoped((payload) => setIncomingChallenge(payload));
-
-    // The challenger withdrew before we answered. The server has always sent
-    // this and nothing ever listened, so the invite modal stayed on screen for
-    // a challenge that no longer existed — accepting it just failed with an
-    // error. Dismiss it, but only if it's the one currently being shown.
-    const unsubCancelled = onChallengeCancelledScoped(({ challengeId }) => {
-      setIncomingChallenge((current) =>
-        current && current.challengeId === challengeId ? null : current
-      );
-    });
-
     const unsubPlayers = onPlayersUpdatedScoped((payload) => {
       setOnlineCount(payload.onlineCount);
       useOnlineCountStore.getState().setCount(payload.onlineCount);
@@ -216,8 +176,6 @@ const AppLayout = () => {
     });
 
     return () => {
-      unsubChallenge();
-      unsubCancelled();
       unsubPlayers();
       unsubRestored();
     };
@@ -302,78 +260,6 @@ const AppLayout = () => {
         />
       )}
 
-      {incomingChallenge && (
-        <IncomingChallengeModal
-          challenger={{
-            name: incomingChallenge.challenger.nickname,
-            avatar: incomingChallenge.challenger.avatarUrl,
-          }}
-          me={{ name: userProfile.nickname, avatar: userProfile.avatar }}
-          categories={[incomingChallenge.categoryName]}
-          wagerAmount={incomingChallenge.wagerAmount}
-          expiresInSeconds={Math.max(
-            0,
-            Math.floor((new Date(incomingChallenge.expiresAt).getTime() - Date.now()) / 1000)
-          )}
-          onAccept={() => {
-            if (acceptingChallenge) return;
-            setAcceptingChallenge(true);
-            setAcceptError(null);
-            acceptChallenge(incomingChallenge.challengeId, {
-              onSuccess: (res) => {
-                setAcceptingChallenge(false);
-                // Navigate as long as we have a matchId — don't rely solely on success flag
-                if (res.matchId) {
-                  setIncomingChallenge(null);
-                  sessionStorage.removeItem("matchEnded");
-                  sessionStorage.setItem("currentMatch", JSON.stringify({
-                    matchId: res.matchId,
-                    player1: { name: userProfile.nickname, avatar: userProfile.avatar },
-                    player2: {
-                      userId: incomingChallenge.challenger.userId,
-                      name: incomingChallenge.challenger.nickname,
-                      avatar: incomingChallenge.challenger.avatarUrl,
-                    },
-                    questions: res.questions ?? [],
-                    challengerId: incomingChallenge.challenger.userId,
-                  }));
-                  // Join match room immediately so we don't miss opponent_progress events
-                  joinMatch(res.matchId);
-                  navigate("/game");
-                } else {
-                  setAcceptError("Could not start match — challenge may have expired");
-                }
-              },
-              onError: (err) => {
-                setAcceptingChallenge(false);
-                // Even on error, if it's a network blip the match may have started
-                // Show error but don't close modal so user can retry
-                setAcceptError((err as Error).message ?? "Failed to accept — please try again");
-              },
-            });
-          }}
-          onDecline={() => {
-            declineChallenge(incomingChallenge.challengeId, {
-              onSuccess: () => setIncomingChallenge(null),
-              onError: () => setIncomingChallenge(null),
-            });
-          }}
-          onCounter={(newAmount) => {
-            setCounterOfferError(null);
-            sendCounter(
-              { id: incomingChallenge.challengeId, payload: { newWagerAmount: newAmount } },
-              {
-                onSuccess: () => { setIncomingChallenge(null); setCounterOfferError(null); },
-                onError: (err) => setCounterOfferError((err as Error).message ?? "Failed to send counter offer"),
-              }
-            );
-          }}
-          onClose={() => { setIncomingChallenge(null); setAcceptError(null); setAcceptingChallenge(false); }}
-          counterError={counterOfferError}
-          acceptError={acceptError}
-          isAccepting={acceptingChallenge}
-        />
-      )}
     </div>
   );
 };

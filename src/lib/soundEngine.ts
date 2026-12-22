@@ -16,6 +16,9 @@ const MUTED_KEY = "quiz-sound-off";
 class SoundEngine {
   private ctx: AudioContext | null = null;
   private bellLoopTimer: ReturnType<typeof setInterval> | null = null;
+  private ringTimer: ReturnType<typeof setInterval> | null = null;
+  private ringStop: ReturnType<typeof setTimeout> | null = null;
+  private ringOut: GainNode | null = null;
 
   private getCtx(): AudioContext {
     if (!this.ctx) {
@@ -191,6 +194,77 @@ class SoundEngine {
     // START + STOP
     osc.start();
     osc.stop(ctx.currentTime + 0.5);
+  }
+
+  /**
+   * The "Arena bell" ring for a challenge that has just come in: two bell
+   * strikes, high then higher, twice, then a short rest, with a buzz on phones.
+   * Rings for `forMs` at most, then goes quiet. Silent when sound is off.
+   * Browsers keep sound off until the page has been tapped once: then it only buzzes.
+   */
+  startRing(forMs = 20_000): void {
+    this.stopRing();
+    if (this.muted) return;
+    let master: GainNode | null = null;
+    try {
+      const ctx = this.getCtx();
+      ctx.resume().catch(() => {});
+      const comp = ctx.createDynamicsCompressor();
+      master = ctx.createGain();
+      master.gain.value = 0.9;
+      master.connect(comp).connect(ctx.destination);
+    } catch {
+      master = null;
+    }
+    this.ringOut = master;
+    const round = () => {
+      try { navigator.vibrate?.([180, 80, 180]); } catch { /* no buzz here */ }
+      const ctx = this.ctx;
+      // Not allowed to play yet: skip, so rounds don't pile up for later.
+      if (!ctx || !master || ctx.state !== "running") return;
+      const t = ctx.currentTime + 0.03;
+      [0, 0.2, 0.6, 0.8].forEach((d, i) => this.strike(master!, t + d, i % 2 ? 1318.5 : 987.8));
+    };
+    round();
+    this.ringTimer = setInterval(round, 2400);
+    this.ringStop = setTimeout(() => this.stopRing(), forMs);
+  }
+
+  stopRing(): void {
+    const wasRinging = this.ringTimer !== null;
+    if (this.ringTimer !== null) clearInterval(this.ringTimer);
+    if (this.ringStop !== null) clearTimeout(this.ringStop);
+    this.ringTimer = null;
+    this.ringStop = null;
+    const out = this.ringOut;
+    this.ringOut = null;
+    if (out && this.ctx) {
+      try {
+        out.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.03);
+        setTimeout(() => { try { out.disconnect(); } catch { /* gone */ } }, 300);
+      } catch { /* gone */ }
+    }
+    if (wasRinging) {
+      try { navigator.vibrate?.(0); } catch { /* no buzz here */ }
+    }
+  }
+
+  /** One bell strike with its overtones: quick start, natural fade. */
+  private strike(out: GainNode, at: number, hz: number): void {
+    const ctx = this.ctx!;
+    for (const [mult, part] of [[1, 1], [2, 0.42], [3.01, 0.2], [4.17, 0.1]]) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const secs = 1.3 / Math.sqrt(mult);
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(hz * mult, at);
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.exponentialRampToValueAtTime(0.22 * part, at + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + secs);
+      osc.connect(gain).connect(out);
+      osc.start(at);
+      osc.stop(at + secs + 0.05);
+    }
   }
 
   /** Starts a repeating bell every `intervalMs` ms (default 2.5s) during challenge setup */

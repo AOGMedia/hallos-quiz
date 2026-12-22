@@ -21,9 +21,21 @@ interface Claimed {
   matched: boolean;
   matchId: string | null;
 }
-type Friend = Claimed & { avatar?: string };
+type Friend = Claimed & { avatar?: string; at?: number };
 
-/** The lobby opens a started game by itself. Give it that long before offering to. */
+/** Messages not seen yet survive a refresh of this tab (a game can hold one back). */
+const KEPT = "quiz-invite-news";
+const KEPT_FOR_MS = 30 * 60_000;
+const kept = (): Friend[] => {
+  try {
+    const all: Friend[] = JSON.parse(sessionStorage.getItem(KEPT) ?? "[]");
+    return Array.isArray(all) ? all.filter((f) => (f.at ?? 0) > Date.now() - KEPT_FOR_MS) : [];
+  } catch {
+    return [];
+  }
+};
+
+/** A moment for the game screen to open first, before offering to. */
 const LOBBY_OPENS_MS = 1500;
 const STAYS_MS = 15_000;
 const PLAYING = ["/game", "/tournament/play", "/campaign/quiz"];
@@ -38,7 +50,15 @@ const NO_REMINDER = [...PLAYING, "/", "/profile", "/chat"];
 const InvitePops = () => {
   const { pathname, key } = useLocation();
   const navigate = useNavigate();
-  const [friends, setFriends] = useState<Friend[]>([]);
+  const [friends, setFriends] = useState<Friend[]>(kept);
+  useEffect(() => {
+    try {
+      if (friends.length) sessionStorage.setItem(KEPT, JSON.stringify(friends));
+      else sessionStorage.removeItem(KEPT);
+    } catch {
+      /* storage full or blocked: they just don't survive a refresh */
+    }
+  }, [friends]);
   const [closed, setClosed] = useState<string | null>(null);
   const [opening, setOpening] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -56,7 +76,7 @@ const InvitePops = () => {
       // Already in that game.
       if (claimed.matched && readMatch()?.matchId === claimed.matchId) return;
       const them = claimed.inviteeUserId;
-      setFriends((all) => [...all.filter((f) => f.inviteeUserId !== them), claimed]);
+      setFriends((all) => [...all.filter((f) => f.inviteeUserId !== them), { ...claimed, at: Date.now() }]);
       if (!PLAYING.includes(window.location.pathname)) soundEngine.play("registered");
       fetchQuizProfile(them)
         .then(({ profile }) => {

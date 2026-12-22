@@ -16,6 +16,7 @@ import Chat from "./pages/Chat";
 import CampaignQuiz from "./pages/CampaignQuiz";
 import InviteLanding from "./pages/InviteLanding";
 import InvitePops from "./features/invite/InvitePops";
+import IncomingChallenges from "./features/challenge/IncomingChallenges";
 import TournamentWatcher from "./components/tournament/TournamentWatcher";
 import TournamentGameplay from "./pages/TournamentGameplay";
 import NotFound from "./pages/NotFound";
@@ -80,6 +81,7 @@ const App = () => (
       {/* Self-contained; no-op without a JWT. InvitePops never
           navigates on its own; TournamentWatcher does (round/match start). */}
       <InvitePops />
+      <IncomingChallenges />
       <TournamentWatcher />
     </BrowserRouter>
   </TooltipProvider>
