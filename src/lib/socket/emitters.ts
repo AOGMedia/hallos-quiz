@@ -6,6 +6,11 @@ export const joinMatch = (matchId: string): void => {
 };
 
 /** Tells the challenger their challenge is on this player's screen. */
+/** A quick reaction in a 1v1 game: one of the fixed words only. An older server ignores it. */
+export const sendReaction = (matchId: string, word: string): void => {
+  getSocket().emit("quiz_react", { matchId, word });
+};
+
 export const sayChallengeSeen = (challengeId: string): void => {
   getSocket().emit("challenge_seen", { challengeId });
 };

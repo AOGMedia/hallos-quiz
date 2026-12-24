@@ -9,6 +9,7 @@ import RankTable from "@/features/leaderboard/RankTable";
 import {
   COLUMNS, TABS, climbFrom, fromMatches, fromOverall, fromTournaments, type BoardTab,
 } from "@/features/leaderboard/rows";
+import { useClubsOf } from "@/features/clubs/useClubs";
 import "@/features/lobby/lobby.css";
 import "@/features/leaderboard/board.css";
 
@@ -30,10 +31,15 @@ const Leaderboard = () => {
     matches: (matches.data?.rankings ?? []).map(fromMatches),
     tournaments: (tournaments.data?.rankings ?? []).map(fromTournaments),
   }), [overall.data, matches.data, tournaments.data]);
-  const around = useMemo(() => (overall.data?.around ?? []).map(fromOverall), [overall.data]);
+  const aroundRaw = useMemo(() => (overall.data?.around ?? []).map(fromOverall), [overall.data]);
 
-  const rows = lists[tab];
-  const top3 = lists.overall.slice(0, 3);
+  // Morgan clubs of everyone on the board, in one request.
+  const clubOf = useClubsOf([...lists.overall, ...lists.matches, ...lists.tournaments, ...aroundRaw].map((r) => r.userId));
+  const withClub = <T extends { userId: number }>(r: T) => ({ ...r, club: clubOf(r.userId) });
+  const around = aroundRaw.map(withClub);
+
+  const rows = lists[tab].map(withClub);
+  const top3 = lists.overall.slice(0, 3).map(withClub);
   const pick = (next: BoardTab) => {
     setTab(next);
     setShown(STEP);

@@ -5,6 +5,9 @@ import { useCategories } from "@/hooks/useChallenge";
 import type { QuizCategory } from "@/lib/api/lobby";
 
 interface ChallengeModalProps {
+  /** Morgan clubs, shown on the two pictures. */
+  meClub?: import("@/features/clubs/model").ClubId | null;
+  opponentClub?: import("@/features/clubs/model").ClubId | null;
   player: {
     name: string;
     avatar: string;
@@ -20,7 +23,7 @@ interface ChallengeModalProps {
 
 const WAGER_PRESETS = [0, 50, 100, 200, 500];
 
-const ChallengeModal = ({ player, me, onClose, onChallenge }: ChallengeModalProps) => {
+const ChallengeModal = ({ player, me, meClub, opponentClub, onClose, onChallenge }: ChallengeModalProps) => {
   const [selectedCategory, setSelectedCategory] = useState<QuizCategory | null>(null);
   const [wagerAmount, setWagerAmount] = useState(0);
   const [customWager, setCustomWager] = useState("");
@@ -44,7 +47,7 @@ const ChallengeModal = ({ player, me, onClose, onChallenge }: ChallengeModalProp
   };
 
   return (
-    <ChallengeSheet label={`Challenge ${player.name}`} me={me} opponent={player} onClose={onClose}>
+    <ChallengeSheet label={`Challenge ${player.name}`} me={me} opponent={player} meClub={meClub} opponentClub={opponentClub} onClose={onClose}>
       <CategoryPicker categories={allCategories} loading={loadingCategories} selected={selectedCategory?.id ?? null} onPick={toggleCategory} />
 
       <div className="lb-part">

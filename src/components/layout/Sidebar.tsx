@@ -1,8 +1,8 @@
-import { Home, Trophy, BarChart3, Wallet, User, ArrowLeft, Menu, X, HelpCircle, MessageCircle } from "lucide-react";
+import { Home, Trophy, BarChart3, Wallet, User, ArrowLeft, Menu, X, HelpCircle, MessageCircle, Target } from "lucide-react";
 import AahbibiLogo from "@/components/icons/AahbibiLogo";
 import { useState } from "react";
 
-export type NavItem = "lobby" | "tournament" | "leaderboard" | "cashout" | "identity" | "guide" | "chat";
+export type NavItem = "lobby" | "missions" | "tournament" | "leaderboard" | "cashout" | "identity" | "guide" | "chat";
 
 interface SidebarProps {
   activeItem: NavItem;
@@ -12,13 +12,16 @@ interface SidebarProps {
   unreadCount?: number;
   /** Shows a small dot on the Tournament nav item when the user has an active match/round waiting. */
   hasActivePlay?: boolean;
+  /** Missions left today plus chests waiting, on the Missions item. Omit/0 renders no badge. */
+  missionsCount?: number;
 }
 
-const Sidebar = ({ activeItem, onNavigate, onExit, unreadCount, hasActivePlay }: SidebarProps) => {
+const Sidebar = ({ activeItem, onNavigate, onExit, unreadCount, hasActivePlay, missionsCount }: SidebarProps) => {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
 
   const navItems: { id: NavItem; label: string; icon: typeof Home }[] = [
     { id: "lobby", label: "Lobby", icon: Home },
+    { id: "missions", label: "Missions", icon: Target },
     { id: "tournament", label: "Tournament", icon: Trophy },
     { id: "leaderboard", label: "Leaderboard", icon: BarChart3 },
     { id: "chat", label: "Chat", icon: MessageCircle },
@@ -87,6 +90,11 @@ const Sidebar = ({ activeItem, onNavigate, onExit, unreadCount, hasActivePlay }:
                   {item.id === "chat" && !!unreadCount && unreadCount > 0 && (
                     <span className="ml-auto flex items-center justify-center min-w-[1.25rem] h-5 px-1.5 rounded-full bg-[#ff8c42] text-[#1c0d02] text-[12px] font-bold">
                       {unreadCount > 99 ? "99+" : unreadCount}
+                    </span>
+                  )}
+                  {item.id === "missions" && !!missionsCount && missionsCount > 0 && (
+                    <span className="ml-auto flex items-center justify-center min-w-[1.25rem] h-5 px-1.5 rounded-full bg-[#ff8c42] text-[#1c0d02] text-[12px] font-bold" aria-label={`${missionsCount} to do`}>
+                      {missionsCount}
                     </span>
                   )}
                   {item.id === "tournament" && hasActivePlay && (

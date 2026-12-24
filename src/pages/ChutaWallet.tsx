@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { isClub, type ClubId } from "@/features/clubs/model";
 import BuySheet from "@/features/wallet/BuySheet";
 import WithdrawSheet from "@/features/wallet/WithdrawSheet";
 import History from "@/features/wallet/History";
@@ -13,7 +15,11 @@ import "@/features/shared/shared.css";
 import "@/features/wallet/wallet.css";
 
 const ChutaWallet = () => {
-  const [open, setOpen] = useState<"buy" | "withdraw" | null>(null);
+  // "?reach=elite" (from a club button or notification) opens Buy on that club's amount.
+  const [params, setParams] = useSearchParams();
+  const reach = params.get("reach");
+  const [aim] = useState<ClubId | null | undefined>(() => (reach ? (isClub(reach) ? reach : null) : undefined));
+  const [open, setOpen] = useState<"buy" | "withdraw" | null>(() => (reach ? "buy" : null));
   const [filter, setFilter] = useState<HistoryFilter>("all");
 
   // The store has the live value (buying and withdrawing update it); the query seeds it.
@@ -22,7 +28,10 @@ const ChutaWallet = () => {
 
   const latest = useChutaHistory("all").firstPage;
   const { into, out } = inAndOut(latest);
-  const close = () => setOpen(null);
+  const close = () => {
+    setOpen(null);
+    if (params.has("reach")) setParams({}, { replace: true });
+  };
 
   return (
     <main className="lb lb-main wal">
@@ -59,7 +68,7 @@ const ChutaWallet = () => {
         <History filter={filter} onFilter={setFilter} />
       </div>
 
-      {open === "buy" && <BuySheet balance={balance} onClose={close} />}
+      {open === "buy" && <BuySheet balance={balance} aim={aim} onClose={close} />}
       {open === "withdraw" && <WithdrawSheet balance={balance} onClose={close} />}
     </main>
   );

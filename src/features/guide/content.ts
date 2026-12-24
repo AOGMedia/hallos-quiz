@@ -26,6 +26,7 @@ export const scoreFor = (right: boolean, seconds: number) =>
   !right ? 0 : POINTS.easy + (seconds <= POINTS.fastSeconds ? POINTS.fast : 0);
 
 export const SECTIONS = [
+  { id: "new", label: "What's new" },
   { id: "points", label: "Points" },
   { id: "winner", label: "Who takes the MP" },
   { id: "morgan", label: "Morgan Points" },
@@ -56,4 +57,78 @@ export const PLACES: { to: string; name: string; text: string; Icon: LucideIcon 
   { to: "/chat", name: "Chat", text: "Message people you have played", Icon: MessageCircle },
   { to: "/wallet", name: "Morgan Wallet", text: "Buy, withdraw, see every move", Icon: Wallet },
   { to: "/identity", name: "Game Identity", text: "Your name, picture and record", Icon: CircleUserRound },
+];
+
+/**
+ * What's new, newest first. Add an entry when an update goes live, never
+ * before: the guide only describes what people can use today.
+ */
+export const UPDATES: { id: string; when: string; title: string; lead: string; facts: string[] }[] = [
+  {
+    id: "play",
+    when: "December 2026",
+    title: "Boss of the week, new ways to play and quick reactions",
+    lead: "Each week one AI player is the boss. Beat them for their Legendary card. In the lobby you will also find four new ways to play against AI players, and in any 1v1 game you can now send a quick word to the other player.",
+    facts: [
+      "You get 3 tries at the boss each day. The boss plays 5 seconds a question, only hard questions, and wins every tie.",
+      "Category roulette, Survival ladder, Speed round and Sudden death open as you climb the season road.",
+      "Ways to play are free AI games. They never count toward your record or touch Morgan Points.",
+      "Reactions are set words like GG. More words open on the season road. No typing, so nothing rude gets through.",
+    ],
+  },
+  {
+    id: "album",
+    when: "December 2026",
+    title: "Cards, the season road and leagues",
+    lead: "Beat an AI player to win their card for your album. Every level on the season road opens something new, like a title, a frame for your picture or a new game board. And each week you race 11 other players in your league.",
+    facts: [
+      "Chests now hold a card too. Three copies of a card make a Gold edition.",
+      "Finish a set of cards to win a title or a frame.",
+      "Pick what you wear in Missions, under Your look. Everyone you play sees your title and frame.",
+      "The top 3 in your league move up every Sunday night.",
+      "Cards, looks and leagues never change questions, scores or Morgan Points.",
+    ],
+  },
+  {
+    id: "missions",
+    when: "December 2026",
+    title: "Missions, streaks and chests",
+    lead: "Every day brings 3 new missions. Finish all 3 to open the daily chest. Play one game a day to keep your streak going, and every game earns XP toward your next level.",
+    facts: [
+      "Every finished game counts, against people or AI players, even a loss.",
+      "Every 7 days in a row you get a streak shield, which saves one missed day, and a streak chest.",
+      "This week's goals pay extra XP. They start again every Monday.",
+      "XP is for your level only. It never changes questions, scores or Morgan Points.",
+    ],
+  },
+  {
+    id: "clubs",
+    when: "December 2026",
+    title: "Morgan clubs: your MP shows on your picture",
+    lead: "Hold 1,000 MP and you're in the Insider club, then Elite at 5,000, Royal at 10,000 and Icon at 50,000. Each club gives your picture and name plate its own look, for everyone in the game to see.",
+    facts: [
+      "Your club follows the MP you hold. Buy MP to reach the next one; the Buy window shows exactly how much.",
+      "Drop below your club and you have 3 days to get back before you move down. We let you know.",
+      "Clubs only change your look. Questions, scores and prizes are the same for everyone, and AI games stay free.",
+    ],
+  },
+  {
+    id: "notifications",
+    when: "December 2026",
+    title: "The bell now tells you what you missed",
+    lead: "Tap the bell at the top to see challenges you missed, games you won and tournament news. Something new slides in at the top while you're on any page, but never during a game.",
+    facts: [
+      "The number on the bell is how many you haven't read. Tap one to go straight to it.",
+      "Choose what reaches you, in the app and by email, under Settings in the bell.",
+      "Money news is emailed to you unless you turn it off. Everything else stays in the app.",
+      "Games against AI players never send notifications.",
+    ],
+  },
+];
+
+/** The sample list in the guide: the same pieces as the real bell. */
+export const SAMPLE_NOTES = [
+  { id: "s1", kind: "quiz.match_won", title: "You beat Tunde, +200 MP", body: "8 pts to 5. The MP is in your wallet.", url: "/wallet", read: false },
+  { id: "s2", kind: "quiz.challenge_missed", title: "You missed a challenge from Sade", body: "100 MP each. It ran out before you answered.", url: "/lobby", read: false },
+  { id: "s3", kind: "quiz.tournament_started", title: "Friday cup has started", body: "Your first game is ready.", url: "/tournament", read: true },
 ];

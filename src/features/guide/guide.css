@@ -120,3 +120,24 @@
 @keyframes gd-drain { to { transform: scaleX(0); } }
 /* The bar is a clock, so it keeps running when other movement is off. */
 @media (prefers-reduced-motion: reduce) { .lb .gd-try .clock .run { animation-duration: 5s !important; } }
+
+/* What's new: the words on the left, a sample of the real thing on the right. */
+.gd-new { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 28px; align-items: start; padding: 26px; border-radius: 12px; background: var(--panel); }
+.gd-new + .gd-new { margin-top: 16px; }
+.gd-new-txt > small { display: inline-block; padding: 3px 10px 4px; background: var(--opp); color: var(--opp-ink); font-size: 13px; font-weight: 800; transform: skewX(-10deg); }
+.gd-new-txt h3 { margin: 12px 0 8px; font-size: clamp(22px, 2.2vw, 28px); font-weight: 800; }
+.gd-new-txt > p { max-width: 56ch; color: var(--soft); font-size: 17px; }
+.gd-new-pic { padding: 8px; border-radius: 14px; background: #0d1533; box-shadow: 0 0 0 1px var(--line); pointer-events: none; }
+.gd-bell-head { display: flex; align-items: center; gap: 10px; padding: 8px 10px 10px; font: 800 20px/1 var(--head); }
+.gd-bell-head span { padding: 3px 9px 4px; background: #ff8c42; color: #1c0d02; font-size: 13px; transform: skewX(-10deg); }
+@media (max-width: 1023px) { .gd-new { grid-template-columns: 1fr; } }
+@media (max-width: 767px) { .gd-new { padding: 20px 16px; } }
+.gd-clubs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 12px; padding: 34px 12px 18px; border-radius: 14px; background: #0d1533; box-shadow: 0 0 0 1px var(--line); }
+.gd-clubs > div { display: grid; justify-items: center; gap: 8px; }
+.gd-clubs small { color: var(--gold); font: 800 14px/1 var(--head); }
+
+/* What's new: missions. The lobby's own plates, still. */
+.gd-climb { display: grid; gap: 10px; align-content: center; }
+.gd-climb .cx-plate { min-height: 84px; }
+.gd-album { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-self: center; }
+.gd-album img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 8px; background: #04060f; display: block; }

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { Check } from "lucide-react";
 import { avatars } from "@/data/gameData";
@@ -6,12 +6,23 @@ import { aiAvatar } from "@/features/ai-opponents/avatars";
 import Face from "@/features/face-off/Face";
 import TryQuestion from "@/features/guide/TryQuestion";
 import Tournaments from "@/features/guide/Tournaments";
-import { MONEY, PLACES, POINTS, SECTIONS, WELCOME_MP } from "@/features/guide/content";
+import { MONEY, PLACES, POINTS, SAMPLE_NOTES, SECTIONS, UPDATES, WELCOME_MP } from "@/features/guide/content";
+import { Chest, Flame } from "@/features/climb/art";
+import { Seg } from "@/features/climb/ui";
+import { cardImg } from "@/features/climb/cards";
+import { useHasAlbum, useHasPlay } from "@/features/climb/useClimb";
+import "@/features/climb/climb.css";
+import PrefsSheet from "@/features/inbox/PrefsSheet";
+import { NoteArt } from "@/features/inbox/art";
+import { kindOf } from "@/features/inbox/kinds";
+import { ClubLook } from "@/features/clubs/ClubSheet";
+import { CLUBS } from "@/features/clubs/model";
 import { useQuizProfileStore } from "@/store/quizProfileStore";
 import { MIN_WITHDRAW } from "@/data/walletData";
 import { formatMP } from "@/lib/helpers/formatMP";
 import "@/features/lobby/lobby.css";
 import "@/features/shared/shared.css";
+import "@/features/inbox/inbox.css";
 import "@/features/guide/guide.css";
 
 const AI_LEVELS = [
@@ -34,6 +45,10 @@ const Facts = ({ items }: { items: string[] }) => (
 
 const Guide = () => {
   const navigate = useNavigate();
+  // The album entry shows only once the server has it.
+  const hasAlbum = useHasAlbum();
+  const hasPlay = useHasPlay();
+  const [prefs, setPrefs] = useState(false);
   const profile = useQuizProfileStore((s) => s.profile);
   const you = <Face name={profile?.nickname || "You"} avatar={profile?.avatarUrl || avatars[0]} side="you" />;
 
@@ -52,6 +67,63 @@ const Guide = () => {
         <nav className="lb-chips gd-jump" aria-label="In this guide">
           {SECTIONS.map((s) => <button key={s.id} className="lb-chip" onClick={() => jump(s.id)}>{s.label}</button>)}
         </nav>
+
+        <Section id="new" title="What's new" lead="The latest changes to the game, newest first.">
+          {UPDATES.filter((u) => (u.id !== "album" || hasAlbum) && (u.id !== "play" || hasPlay)).map((u) => (
+            <article key={u.id} className="gd-new">
+              <div className="gd-new-txt">
+                <small className="lb-num">{u.when}</small>
+                <h3>{u.title}</h3>
+                <p>{u.lead}</p>
+                <Facts items={u.facts} />
+                {u.id === "notifications" && <button className="lb-btn gd-open" onClick={() => setPrefs(true)}>Notification settings</button>}
+                {u.id === "clubs" && <button className="lb-btn gd-open" onClick={() => navigate("/lobby?club=1")}>See the clubs</button>}
+                {u.id === "missions" && <button className="lb-btn gd-open" onClick={() => navigate("/missions")}>See your missions</button>}
+                {u.id === "album" && <button className="lb-btn gd-open" onClick={() => navigate("/missions?tab=album")}>See your album</button>}
+                {u.id === "play" && <button className="lb-btn gd-open" onClick={() => navigate("/lobby")}>Go to the lobby</button>}
+              </div>
+              {u.id === "album" && (
+                <div className="gd-album" aria-hidden="true">
+                  {(["zara", "riku", "wren", "ivy"] as const).map((id, i) => (
+                    <img key={id} src={cardImg(id)} alt="" loading="lazy" style={{ borderBottom: `4px solid ${["#a9b4dc", "#1fbf6b", "#b794ff", "#ffc53d"][i]}` }} />
+                  ))}
+                </div>
+              )}
+              {u.id === "missions" && (
+                <div className="gd-climb" aria-hidden="true">
+                  <div className="cx-plate hot"><span className="big lb-num">5<small>day streak</small></span><span className="lbl">Safe for today</span><span className="art"><Flame size={40} /></span></div>
+                  <div className="cx-plate"><span className="big lb-num">2<small>of 3 missions</small></span><span className="lbl">1 left today</span><Seg n={2} of={3} tone="#1fbf6b" /></div>
+                  <div className="cx-plate chest ready"><span className="big word">Chest ready</span><span className="lbl">Tap to open</span><span className="art"><Chest size={50} /></span></div>
+                </div>
+              )}
+              {u.id === "clubs" && (
+                <div className="gd-clubs" aria-hidden="true">
+                  {CLUBS.map((c) => (
+                    <div key={c.id}>
+                      <ClubLook id={c.id} name={profile?.nickname || "You"} avatar={profile?.avatarUrl || avatars[0]} />
+                      <small className="lb-num">Hold {c.at.toLocaleString("en")} MP</small>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {u.id === "notifications" && (
+                <div className="gd-new-pic" aria-hidden="true">
+                  <div className="gd-bell-head"><b>Notifications</b><span className="lb-num">2</span></div>
+                  {SAMPLE_NOTES.map((x) => {
+                    const k = kindOf(x);
+                    return (
+                      <div key={x.id} className={`nt-note ${x.read ? "" : "new"}`}>
+                        <span className="art"><NoteArt art={k.art} /></span>
+                        <span className="txt"><b>{x.title}</b><small>{x.body}</small>{!x.read && <em>{k.action}</em>}</span>
+                        <span className="when lb-num">{x.read ? "2h" : "Now"}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </article>
+          ))}
+        </Section>
 
         <Section
           id="points"
@@ -125,6 +197,7 @@ const Guide = () => {
           </div>
         </Section>
       </div>
+      {prefs && <PrefsSheet onClose={() => setPrefs(false)} />}
     </main>
   );
 };

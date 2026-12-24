@@ -20,10 +20,12 @@ import { useChutaWalletStore } from "@/store/chutaWalletStore";
 import { useQuizProfileStore, hasQuizProfile } from "@/store/quizProfileStore";
 import { useOnlineCountStore } from "@/store/onlineCountStore";
 import { useQueryClient } from "@tanstack/react-query";
+import { todoCount, useClimb } from "@/features/climb/useClimb";
 
 
 const PATH_TO_NAV: Record<string, NavItem> = {
   "/lobby":       "lobby",
+  "/missions":    "missions",
   "/tournament":  "tournament",
   "/leaderboard": "leaderboard",
   "/chat":        "chat",
@@ -34,6 +36,7 @@ const PATH_TO_NAV: Record<string, NavItem> = {
 
 const NAV_TO_PATH: Record<NavItem, string> = {
   lobby:       "/lobby",
+  missions:    "/missions",
   tournament:  "/tournament",
   leaderboard: "/leaderboard",
   chat:        "/chat",
@@ -99,6 +102,7 @@ const AppLayout = () => {
   // component's pre-existing effects) so they're never called conditionally.
   const { data: unreadData } = useUnreadCount();
   const { data: activePlayData } = useMyActiveTournamentPlay();
+  const { data: climb } = useClimb();
   useEffect(() => {
     return onChatUnreadUpdateScoped(() => {
       queryClient.invalidateQueries({ queryKey: ["chat", "unreadCount"] });
@@ -236,6 +240,7 @@ const AppLayout = () => {
         onExit={() => setShowExit(true)}
         unreadCount={unreadData?.unreadCount}
         hasActivePlay={!!activePlayData && activePlayData.type !== "none"}
+        missionsCount={todoCount(climb)}
       />
 
       <div className="flex-1 flex flex-col overflow-hidden">

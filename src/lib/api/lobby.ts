@@ -63,6 +63,8 @@ export interface MatchQuestion {
   questionText: string;
   options: Record<string, string>; // { a: "...", b: "...", c: "...", d: "..." }
   difficulty?: string;
+  /** Category roulette: this question's own category. */
+  category?: string | null;
 }
 
 export interface AcceptChallengeResponse {

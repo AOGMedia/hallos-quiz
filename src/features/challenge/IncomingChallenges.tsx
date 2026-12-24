@@ -7,11 +7,12 @@ import { getMyUserId } from "@/lib/auth/currentUser";
 import { getChallenges } from "@/lib/api/lobby";
 import { soundEngine } from "@/lib/soundEngine";
 import { joinMatch, sayChallengeSeen } from "@/lib/socket/emitters";
-import { onChallengeCancelledScoped, onIncomingChallengeScoped, type IncomingChallengePayload } from "@/lib/socket/events";
+import { onChallengeCancelledScoped, onChallengeClosedScoped, onIncomingChallengeScoped, type IncomingChallengePayload } from "@/lib/socket/events";
 import { getSocket } from "@/lib/socket/socket";
 import { getToken } from "@/store/authStore";
 import { hasQuizProfile } from "@/store/quizProfileStore";
 import { CHECK_EVERY_MS, fromBoard, msLeft } from "./incoming";
+import { useClubsOf, useMyClub } from "@/features/clubs/useClubs";
 
 /** In a real match: the challenge waits, it doesn't cover the questions. */
 const PLAYING = ["/game", "/tournament/play"];
@@ -42,6 +43,8 @@ const IncomingChallenges = () => {
   const now = useRef({ current, accepting });
   useEffect(() => { now.current = { current, accepting }; }, [current, accepting]);
 
+  const myClub = useMyClub().data?.club ?? null;
+  const clubOf = useClubsOf([current?.challenger.userId]);
   const { mutate: accept } = useAcceptChallenge();
   const { mutate: decline } = useDeclineChallenge();
   const { mutate: counter } = useCounterOffer();
@@ -93,6 +96,13 @@ const IncomingChallenges = () => {
     const onFront = () => { if (!document.hidden) check(); };
     const unsubIncoming = onIncomingChallengeScoped(offer);
     const unsubCancelled = onChallengeCancelledScoped(({ challengeId }) => finish(challengeId));
+    // Answered on another of this player's screens: close it here too. The
+    // screen accepting it ignores this and carries on into the game.
+    const unsubClosed = onChallengeClosedScoped(({ challengeId }) => {
+      const { current: shown, accepting: busy } = now.current;
+      if (busy && shown?.challengeId === challengeId) return;
+      finish(challengeId);
+    });
     socket.on("connect", check);
     document.addEventListener("visibilitychange", onFront);
     const timer = window.setInterval(check, CHECK_EVERY_MS);
@@ -101,6 +111,7 @@ const IncomingChallenges = () => {
       stopped = true;
       unsubIncoming();
       unsubCancelled();
+      unsubClosed();
       socket.off("connect", check);
       document.removeEventListener("visibilitychange", onFront);
       clearInterval(timer);
@@ -143,6 +154,8 @@ const IncomingChallenges = () => {
       key={challenge.challengeId}
       challenger={{ name: challenge.challenger.nickname, avatar: challenge.challenger.avatarUrl }}
       me={me}
+      myClub={myClub}
+      challengerClub={clubOf(challenge.challenger.userId)}
       categories={[challenge.categoryName]}
       wagerAmount={challenge.wagerAmount}
       expiresInSeconds={Math.max(0, Math.floor(msLeft(challenge) / 1000))}

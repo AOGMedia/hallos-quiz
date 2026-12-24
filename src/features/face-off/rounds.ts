@@ -31,6 +31,14 @@ export function learn(log: Log, id: string, who: "mine" | "theirs", side: Side, 
   return { ...log, [id]: { ...round, [who]: { ...round[who], ...known }, ...(correctAnswer ? { correctAnswer } : {}) } };
 }
 
+/** Drops my pick on one question (the server couldn't save it), keeping what we know of theirs. */
+export function forget(log: Log, id: string): Log {
+  const round = log[id];
+  if (!round?.mine) return log;
+  const { mine: _lost, ...rest } = round;
+  return { ...log, [id]: rest };
+}
+
 const sum = (rounds: Round[], who: "mine" | "theirs") => rounds.reduce((n, r) => n + (r[who]?.points ?? 0), 0);
 
 /** Who leads after these rounds: 1 me, -1 them, 0 level, null when part of the story is missing. */

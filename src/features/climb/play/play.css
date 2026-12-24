@@ -1,0 +1,61 @@
+/* Stage 4b: Boss of the week, ways to play and quick reactions (from the approved demo). */
+.cx-boss { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); height: 250px; margin: 0 0 34px; background: var(--panel); border-radius: 12px; overflow: hidden; }
+.cx-boss .txt { display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 22px 28px; min-width: 0; }
+.cx-boss .kick { font: 800 14px/1 var(--head); letter-spacing: .06em; color: var(--opp); text-transform: uppercase; }
+.cx-boss h2 { font-size: clamp(30px, 3.4vw, 46px); font-weight: 800; }
+.cx-boss .lb-chips { gap: 6px; }
+.cx-boss .lb-chip { min-height: 34px; padding: 4px 14px; font-size: 14px; cursor: default; }
+.cx-boss .act { display: flex; align-items: center; gap: 16px; margin-top: 4px; }
+.cx-boss .act small { color: var(--soft); font-size: 14px; }
+.cx-boss .lb-half { margin-left: 0; clip-path: polygon(14% 0, 100% 0, 100% 100%, 0 100%); }
+.cx-boss .lb-half .fo-face { object-position: 50% 30%; }
+.cx-boss .lb-plate h2 { font-size: 26px; }
+.cx-reward-tag { position: absolute; left: 16%; top: 16px; z-index: 1; padding: 5px 14px 6px; background: #ffc53d; color: #2a1d00; font: 800 14px/1.2 var(--head); transform: skewX(-10deg); }
+.cx-reward-tag > span { display: block; transform: skewX(10deg); }
+
+.cx-modes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 38px; }
+.cx-mode { position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 14px; min-height: 96px; padding: 14px 16px; background: var(--panel); border-radius: 12px; text-align: left; overflow: hidden; color: inherit; }
+.cx-mode b { display: block; font: 800 19px/1.15 var(--head); }
+.cx-mode span { display: block; margin-top: 3px; font-size: 14px; color: var(--soft); line-height: 1.35; }
+.cx-mode.off b { color: var(--soft); }
+.cx-mode .need { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 3px 10px 4px; background: #ffc53d; color: #2a1d00; font: 800 13px/1 var(--head); transform: skewX(-10deg); }
+.cx-mode .need > * { transform: skewX(10deg); }
+.cx-mode .need span { display: inline; margin: 0; font-size: inherit; color: inherit; line-height: inherit; }
+
+/* Picking the AI player for a way to play. */
+.cx-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 18px; }
+.cx-pick button { display: grid; justify-items: center; gap: 6px; padding: 10px 6px; border-radius: 10px; background: #0d1533; color: inherit; font: 700 14px/1.2 var(--head); }
+.cx-pick button img { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; }
+.cx-pick button small { font: 600 12px/1 var(--body, inherit); color: var(--soft); }
+.cx-pick button[aria-pressed=true] { box-shadow: inset 0 0 0 3px var(--you-ink); background: #1c1648; }
+.cx-steps { display: flex; gap: 6px; margin: 4px 0 18px; }
+.cx-steps li { flex: 1; display: grid; justify-items: center; gap: 4px; font: 700 12px/1 var(--head); color: var(--soft); }
+.cx-steps li img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; opacity: .45; }
+.cx-steps li.done img { opacity: 1; }
+.cx-steps li.now img { opacity: 1; box-shadow: 0 0 0 3px var(--you-ink); }
+.cx-steps li.now { color: var(--you-ink); }
+
+/* Quick reactions in a game. */
+.cx-say { position: absolute; left: 50%; top: 16px; z-index: 3; transform: translateX(-50%); padding: 9px 18px; border-radius: 14px; background: #fff; color: #0a1230; font: 800 20px/1 var(--head); white-space: nowrap; animation: cx-say-pop .35s cubic-bezier(.2,1.3,.4,1); pointer-events: none; }
+.fo-reacts { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.fo-reacts button { min-height: 36px; padding: 4px 14px; border-radius: 18px; background: #172350; color: #fff; font: 700 14px/1 var(--head); }
+.fo-reacts button:disabled { opacity: .45; }
+@keyframes cx-say-pop { from { transform: translateX(-50%) scale(.7); opacity: 0 } }
+.cx-mode-tag { display: inline-block; margin-right: 8px; padding: 2px 10px 3px; background: #ffc53d; color: #2a1d00; font: 800 12px/1.2 var(--head); transform: skewX(-10deg); }
+
+@media (max-width: 1180px) { .cx-modes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 767px) {
+  .cx-boss { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); height: 230px; }
+  .cx-boss .txt { padding: 16px 0 16px 16px; gap: 8px; }
+  .cx-boss h2 { font-size: 26px; line-height: 1.1; }
+  .cx-boss .lb-chips { display: none; }
+  .cx-boss .act { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .cx-boss .act .lb-btn { min-height: 46px; padding: 6px 16px; font-size: 16px; }
+  .cx-boss .lb-plate { padding-block: 4px 6px; }
+  .cx-boss .lb-plate h2 { font-size: 18px; }
+  .cx-reward-tag { font-size: 12px; left: 20%; }
+  .cx-modes { display: flex; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .cx-modes::-webkit-scrollbar { display: none; }
+  .cx-mode { flex: 0 0 78%; scroll-snap-align: start; }
+}
+@media (prefers-reduced-motion: reduce) { .cx-say { animation: none; } }

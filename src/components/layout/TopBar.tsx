@@ -1,5 +1,9 @@
-import { Search, Bell } from "lucide-react";
+import { Search } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import NotificationBell from "@/features/inbox/NotificationBell";
+import { Crest, clubLabel } from "@/features/clubs/art";
+import { useMyClub } from "@/features/clubs/useClubs";
+import "@/features/clubs/clubs.css";
 
 interface TopBarProps {
   onlineCount: number;
@@ -13,6 +17,7 @@ interface TopBarProps {
 
 const TopBar = ({ onlineCount, zetaPoints, wins, totalGames, userAvatar, searchQuery = "", onSearchChange }: TopBarProps) => {
   const navigate = useNavigate();
+  const club = useMyClub().data?.club ?? null;
 
   // These render on every screen in the app shell, so a bad value here takes
   // the entire UI down. Coerce rather than trusting the caller — an undefined
@@ -41,10 +46,11 @@ const TopBar = ({ onlineCount, zetaPoints, wins, totalGames, userAvatar, searchQ
       <p className="shell-stat mp" title={`${safePoints.toLocaleString()} Morgan Points`}><b>{short(safePoints)}</b> MP</p>
       <p className="shell-stat wins"><b>{wins}/{totalGames}</b> wins</p>
 
-      <button className="shell-me" onClick={() => navigate("/identity")} aria-label="Your game identity">
+      <button className="shell-me cl-ring" data-club={club ?? undefined} onClick={() => navigate("/identity")} aria-label={`Your game identity${clubLabel(club)}`}>
         <img src={userAvatar} alt="" />
+        <Crest club={club} at="me" />
       </button>
-      <button className="shell-bell" aria-label="Notifications"><Bell className="w-5 h-5" /></button>
+      <NotificationBell />
     </header>
   );
 };

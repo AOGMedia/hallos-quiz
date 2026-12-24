@@ -1,0 +1,142 @@
+/* Morgan clubs: the look on a player's picture and name plate, the lobby
+   strip, the club sheet and the Buy aim. Same style as the lobby (.lb
+   tokens). Movement is transform and opacity only, nothing is blurred. */
+
+[data-club=insider] { --ring: #7c3aed; }
+[data-club=elite] { --ring: #ff8c42; }
+[data-club=royal], [data-club=icon] { --ring: #ffc53d; }
+
+/* The ring around a small picture */
+.cl-ring[data-club] { position: relative; overflow: visible; }
+.cl-ring[data-club] :is(img.fo-face, .fo-initial) { box-shadow: 0 0 0 3px var(--ring); }
+.cl-ring[data-club=icon] :is(img.fo-face, .fo-initial) { box-shadow: 0 0 0 3px #ffc53d, 0 0 0 6px #ff8c42; }
+
+/* A lobby card: the line under the picture takes the club's colour */
+.lb-poster[data-club] .pic { position: relative; }
+.lb-poster[data-club] .info { border-top-color: var(--ring); }
+.lb-poster .cl-tag { margin: 2px 0 4px; }
+.lb-poster[data-club=icon] .info { box-shadow: inset 0 3px 0 #ff8c42; }
+
+/* The crown or pin */
+.cl-crest { position: absolute; z-index: 3; pointer-events: none; }
+/* Never stretched or ringed by the picture rules of the frame it sits in */
+img.cl-crest.cl-crest.cl-crest { height: auto; max-width: none; object-fit: contain; border-radius: 0; box-shadow: none; }
+.cl-crest.crown { aspect-ratio: 48 / 40; transform: rotate(-12deg); }
+.cl-crest.pin { aspect-ratio: 1; }
+.cl-crest.crown.stage { left: 30%; top: 2%; width: 17%; }
+.lb-half.r .cl-crest.crown.stage { left: auto; right: 30%; transform: rotate(12deg); }
+.cl-crest.crown.duo { left: 33%; top: 3%; width: 20%; }
+.lb-half.r .cl-crest.crown.duo { left: auto; right: 33%; transform: rotate(12deg); }
+.cl-crest.pin.plate { right: -14px; top: -16px; width: 30px; transform: skewX(10deg); }
+.lb-half.r .cl-crest.pin.plate { right: auto; left: -14px; }
+.cl-crest.crown.poster { left: 30%; top: 2%; width: 34%; }
+.cl-crest.pin.poster { right: 8px; top: 8px; width: 30px; }
+.cl-crest.crown.pod { left: 28%; top: 1%; width: 36%; }
+.cl-crest.pin.pod { right: 6px; top: 6px; width: 28px; }
+.cl-crest.crown.row { left: 18%; top: -30%; width: 60%; }
+.cl-crest.pin.row { right: -6px; bottom: -6px; width: 18px; }
+.cl-crest.crown.me { left: -10px; top: -14px; width: 28px; }
+.cl-crest.pin.me { right: -6px; bottom: -6px; width: 20px; }
+.cl-crest.crown.look { left: 26%; top: -26%; width: 48%; }
+.cl-crest.pin.look { right: -10px; bottom: 14px; width: 30%; }
+
+/* Name plates: a tag for Insider and Elite, a gold name for Royal, a gold plate for Icon */
+.cl-tag { display: inline-block; margin-right: 8px; padding: 1px 8px 2px; background: #0a1230; color: var(--ring, #fff); font: 800 12px/1.3 var(--head); letter-spacing: .03em; text-transform: uppercase; vertical-align: 2px; }
+.lb .lb-plate[data-club=royal] :is(h2, h3) { color: #ffc53d; }
+.lb .lb-half .lb-plate[data-club=icon], .cl-look .lb-plate[data-club=icon] { background: #ffc53d; color: #2a1d00; }
+.lb .lb-plate[data-club=icon] :is(h2, h3, p) { color: #2a1d00; }
+[data-club=icon] .cl-name, .cl-name[data-club=icon] { color: #ffc53d; }
+:is([data-club=royal], [data-club=icon]) .cl-name, .cl-name:is([data-club=royal], [data-club=icon]) { font-family: var(--head); font-weight: 800; }
+
+/* Entrance: Royal and Icon arrive on the lobby stage */
+.lb-half.l[data-club=royal] .fo-face, .lb-half.l[data-club=icon] .fo-face { animation: cl-in .8s cubic-bezier(.2,.9,.2,1) both; }
+@keyframes cl-in { from { transform: scale(1.25) translateY(-6%); opacity: 0; } }
+
+/* Lobby strip */
+.cl-strip { display: grid; grid-template-columns: auto minmax(150px, auto) minmax(0, 1fr) auto; align-items: center; gap: 14px 24px; width: 100%; margin: 0 0 28px; padding: 16px 20px; border-radius: 12px; background: var(--panel); text-align: left; transition: transform .12s; }
+@media (hover: hover) { .cl-strip:hover { transform: translateY(-2px); } }
+.cl-strip .who b { display: block; font: 800 21px/1.15 var(--head); }
+.cl-strip .who > span { display: block; margin-top: 2px; color: var(--soft); font-size: 14px; }
+.cl-strip .who .mp { color: var(--gold); font-weight: 700; }
+.cl-strip.grace { box-shadow: inset 0 0 0 2px var(--opp); }
+.cl-strip.grace .who .warn { color: var(--opp); font-weight: 700; }
+.cl-strip .go { display: inline-flex; align-items: center; min-height: 48px; padding: 6px 22px; border-radius: 12px; background: var(--key); box-shadow: 0 5px 0 var(--edge); font: 700 17px/1.15 var(--head); }
+
+.cl-ladder { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.cl-ladder > span { display: grid; gap: 7px; color: var(--soft); font-size: 12px; font-weight: 700; }
+.cl-ladder i { display: block; height: 10px; overflow: hidden; background: #26336b; transform: skewX(-14deg); }
+.cl-ladder i b { display: block; height: 100%; background: var(--gold); transform-origin: 0 0; transition: transform .8s cubic-bezier(.2,.9,.2,1); }
+.cl-ladder em { display: flex; align-items: center; gap: 5px; font-style: normal; }
+.cl-ladder .in { color: #fff; }
+
+/* Club sheet */
+.cl-head { display: flex; align-items: center; gap: 16px; padding-right: 48px; }
+.cl-head h2 { font-size: 28px; }
+.cl-head p { color: var(--soft); }
+.cl-head p b { color: var(--gold); }
+.cl-rows { display: grid; gap: 8px; margin: 18px 0 8px; }
+.cl-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border-radius: 10px; background: #16204a; text-align: left; }
+.cl-row b { display: block; font: 800 18px/1.15 var(--head); }
+.cl-row small { display: block; color: var(--soft); font-size: 13px; }
+.cl-row .st { padding: 5px 10px 6px; font: 800 13px/1 var(--head); white-space: nowrap; transform: skewX(-10deg); }
+.cl-row .st > span { display: block; transform: skewX(10deg); }
+.cl-row .st.have { background: #1fbf6b; color: #04140a; }
+.cl-row .st.here { background: var(--you); color: #fff; }
+.cl-row .st.need { background: #26336b; color: var(--soft); }
+.cl-row .st.keep { background: var(--opp); color: var(--opp-ink); }
+.cl-row.here { box-shadow: inset 0 0 0 2px var(--you-ink); }
+.cl-open { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 18px; margin: 8px 0 4px; animation: cl-rise .25s both; }
+.cl-perks { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.cl-perks li { position: relative; padding-left: 16px; font-size: 14px; }
+.cl-perks li::before { content: ""; position: absolute; left: 0; top: .45em; width: 8px; height: 8px; background: var(--gold); transform: skewX(-14deg); }
+.cl-fine { margin: 4px 0 18px; color: var(--soft); font-size: 14px; }
+@keyframes cl-rise { from { transform: translateY(8px); opacity: 0; } }
+
+/* A club's look, on your own picture */
+.cl-look { display: grid; justify-items: center; }
+.cl-look .pic { position: relative; width: 92px; height: 92px; border-radius: 12px; background: var(--you); }
+.cl-look .pic img.fo-face, .cl-look .pic .fo-initial { width: 100%; height: 100%; border-radius: 12px; object-fit: cover; }
+.cl-look .lb-plate { position: relative; bottom: auto; z-index: 3; min-width: 84px; max-width: none; margin-top: -12px; padding: 3px 12px 4px; background: var(--you); text-align: center; }
+.cl-look .lb-plate h3 { font: 800 15px/1.1 var(--head); }
+.cl-look .lb-plate p { color: #e5dbff; font-size: 11px; font-weight: 700; }
+.cl-look.big .pic { width: 168px; height: 168px; border-radius: 16px; }
+.cl-look.big .lb-plate { min-width: 130px; padding: 5px 18px 6px; }
+.cl-look.big .lb-plate h3 { font-size: 22px; }
+.cl-look.big .lb-plate p { font-size: 13px; }
+
+/* Buy: aim for a club */
+.cl-aim { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; margin-bottom: 14px; padding: 12px 14px; border-radius: 10px; background: var(--panel); text-align: left; }
+.cl-aim b { display: block; font: 800 18px/1.15 var(--head); }
+.cl-aim small { display: block; color: var(--soft); font-size: 14px; }
+.cl-aim .n { font: 800 22px/1 var(--head); text-align: right; white-space: nowrap; }
+.cl-aim[aria-pressed=true] { background: var(--you); }
+.cl-aim[aria-pressed=true] small { color: #fff; }
+
+@media (max-width: 1023px) {
+  .cl-strip { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .cl-strip .cl-ladder { grid-column: 1 / -1; grid-row: 2; }
+}
+@media (max-width: 767px) {
+  .cl-strip { gap: 12px; padding: 14px; }
+  .cl-strip .who b { font-size: 18px; }
+  .cl-strip .go { min-height: 44px; padding: 4px 14px; font-size: 15px; }
+  .cl-ladder > span { font-size: 11px; }
+  .cl-open { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .cl-perks { justify-self: stretch; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lb-half.l[data-club] .fo-face, .cl-open, .cl-ladder i b { animation: none; transition: none; }
+}
+
+/* Leaderboard rows: let the ring and crown show outside the small picture */
+.lbd-rw .face.cl-ring[data-club] { overflow: visible; }
+.lbd-rw .face.cl-ring[data-club] :is(img.fo-face, .fo-initial) { border-radius: 7px; }
+/* The top bar picture */
+.shell-me.cl-ring[data-club] { overflow: visible; }
+.shell-me.cl-ring[data-club] img:not(.cl-crest) { box-shadow: 0 0 0 3px var(--ring); border-radius: 10px; }
+.shell-me.cl-ring[data-club=icon] img:not(.cl-crest) { box-shadow: 0 0 0 3px #ffc53d, 0 0 0 6px #ff8c42; }
+/* Phones: the club tag gets its own line on a name plate, so the line under the name never wraps around it */
+@media (max-width: 767px) {
+  .lb-plate .cl-tag { display: table; margin: 2px 0 3px; }
+  .lb-half.r .lb-plate .cl-tag { margin-left: auto; }
+}

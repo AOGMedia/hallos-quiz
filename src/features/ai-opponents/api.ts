@@ -41,11 +41,26 @@ export interface AiMatchStart {
   challengeId: string;
   challengerId: number;
   startTime: string;
-  category: { id: string; name: string };
+  /** `id` is null in Category roulette. */
+  category: { id: string | null; name: string };
   questions: MatchQuestion[];
   opponent: AiOpponent;
   /** Present when the game is played in turns (an older server leaves it out). */
   turns?: AiTurns;
+  /** Present when the game is a way to play (Speed round, the boss...). */
+  mode?: AiMode;
+}
+
+export type AiModeId = "roulette" | "ladder" | "speed" | "sudden" | "boss";
+export interface AiMode {
+  id: AiModeId;
+  name: string;
+  /** Seconds a question. */
+  clock: number;
+  rules: string[];
+  /** Survival ladder: this game's step (from 0) and how many steps there are. */
+  step?: number;
+  of?: number;
 }
 
 export interface AiTurns {
@@ -93,6 +108,10 @@ export type AiErrorCode =
   | "UNKNOWN_OPPONENT"
   | "STILL_PLAYING"
   | "MATCH_NOT_FOUND"
+  | "BAD_MODE"
+  | "MODE_LOCKED"
+  | "BOSS_TRIES"
+  | "BOSS_BEATEN"
   | "OFFLINE"
   | "UNEXPECTED";
 
@@ -105,7 +124,7 @@ export interface AiError {
 
 const KNOWN = new Set<AiErrorCode>([
   "AI_OFF", "AI_BUSY", "HOURLY_LIMIT", "TOO_FAST", "IN_MATCH", "THIN_CATEGORY", "BAD_CATEGORY",
-  "UNKNOWN_OPPONENT", "STILL_PLAYING", "MATCH_NOT_FOUND",
+  "UNKNOWN_OPPONENT", "STILL_PLAYING", "MATCH_NOT_FOUND", "BAD_MODE", "MODE_LOCKED", "BOSS_TRIES", "BOSS_BEATEN",
 ]);
 
 /** Turns whatever the API client rejected with into a code the UI can show a screen for. */
@@ -133,8 +152,9 @@ export async function getAiOpponents(): Promise<AiOpponentsResponse> {
   return { ...res, opponents: (res.opponents ?? []).map(withAppAvatar) };
 }
 
-export async function startAiMatch(opponentKey: string, categoryId: string): Promise<AiMatchStart> {
-  const { data } = await apiClient.post("/api/quiz/ai/matches", { opponentKey, categoryId, turns: true });
+export async function startAiMatch(opponentKey: string, categoryId: string | null, mode?: AiModeId): Promise<AiMatchStart> {
+  const body = mode ? { opponentKey, categoryId, turns: true, mode } : { opponentKey, categoryId, turns: true };
+  const { data } = await apiClient.post("/api/quiz/ai/matches", body);
   const res = data.data as AiMatchStart;
   return { ...res, opponent: withAppAvatar(res.opponent) };
 }

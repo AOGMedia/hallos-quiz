@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Loader2 } from "lucide-react";
 import ChallengeSheet from "@/features/lobby/ChallengeSheet";
+import type { ClubId } from "@/features/clubs/model";
 import Terms from "@/features/lobby/Terms";
 
 interface IncomingChallengeModalProps {
@@ -22,6 +23,9 @@ interface IncomingChallengeModalProps {
   counterError?: string | null;
   acceptError?: string | null;
   isAccepting?: boolean;
+  /** Morgan clubs, shown on the two pictures. */
+  myClub?: ClubId | null;
+  challengerClub?: ClubId | null;
 }
 
 const COUNTER_PRESETS = [50, 100, 200, 500];
@@ -39,6 +43,8 @@ const IncomingChallengeModal = ({
   counterError: externalCounterError,
   acceptError,
   isAccepting = false,
+  myClub,
+  challengerClub,
 }: IncomingChallengeModalProps) => {
   const [timeLeft, setTimeLeft] = useState(expiresInSeconds);
   const [showCounter, setShowCounter] = useState(false);
@@ -67,7 +73,7 @@ const IncomingChallengeModal = ({
   };
 
   return (
-    <ChallengeSheet label={`${challenger.name} challenged you`} me={me} opponent={challenger} onClose={onClose}>
+    <ChallengeSheet label={`${challenger.name} challenged you`} me={me} opponent={challenger} meClub={myClub} opponentClub={challengerClub} onClose={onClose}>
       <div className="mid">
         <h2>{challenger.name} challenged you</h2>
         <div className="lb-clock" role="timer" aria-label={`${timeLeft} seconds to answer`}>

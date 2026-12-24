@@ -37,6 +37,15 @@ describe("the guide", () => {
     expect(screen.getByText("It was Nairobi. Wrong answers never take points away")).toBeInTheDocument();
   });
 
+  it("leads with what's new, described only as it works today", () => {
+    show();
+    expect(screen.getByRole("button", { name: "What's new" })).toBeInTheDocument();
+    expect(screen.getByText("The bell now tells you what you missed")).toBeInTheDocument();
+    expect(screen.getByText(/never during a game/)).toBeInTheDocument();
+    expect(screen.getByText("Games against AI players never send notifications.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Notification settings" })).toBeInTheDocument();
+  });
+
   it("explains each kind of tournament", () => {
     show();
     fireEvent.click(screen.getByRole("button", { name: "Battle Royale" }));

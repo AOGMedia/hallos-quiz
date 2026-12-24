@@ -9,19 +9,24 @@ import { soundEngine } from "@/lib/soundEngine";
 import AiErrorState from "./AiErrorState";
 import { useStartAiMatch } from "./hooks";
 import { enterAiMatch } from "./session";
-import type { AiError, AiOpponent } from "./api";
+import type { AiError, AiModeId, AiOpponent } from "./api";
 
 /**
  * Starting a game against an AI player:
  *   pick a category → "Zara accepted your challenge!" (about a second) → /game
  * A rematch passes `initialCategoryId` and skips straight to starting.
+ * A way to play (`mode`) works the same; Category roulette has no category to pick.
  *
  * It uses the same sheet as challenging a person.
  */
 interface AiStartModalProps {
+  /** Your Morgan club, shown on your picture. */
+  meClub?: import("@/features/clubs/model").ClubId | null;
   opponent: AiOpponent;
   me?: { name: string; avatar: string };
   initialCategoryId?: string;
+  /** A way to play: Speed round, the boss... Left out for a normal game. */
+  mode?: { id: AiModeId; name: string };
   onClose: () => void;
 }
 
@@ -37,12 +42,15 @@ const buzz = (ms: number) => {
   }
 };
 
-const AiStartModal = ({ opponent, me, initialCategoryId, onClose }: AiStartModalProps) => {
+const AiStartModal = ({ opponent, me, meClub, initialCategoryId, mode, onClose }: AiStartModalProps) => {
+  // Category roulette spins its own categories, so it starts straight away.
+  const noCategory = mode?.id === "roulette";
+  const startAtOnce = !!initialCategoryId || noCategory;
   const navigate = useNavigate();
   const { data: categoriesData, isLoading: loadingCategories } = useCategories();
   const { mutateAsync: start } = useStartAiMatch();
 
-  const [stage, setStage] = useState<Stage>(initialCategoryId ? "starting" : "pick");
+  const [stage, setStage] = useState<Stage>(startAtOnce ? "starting" : "pick");
   const [selected, setSelected] = useState<string | null>(initialCategoryId ?? null);
   const [error, setError] = useState<AiError | null>(null);
   const timers = useRef<number[]>([]);
@@ -66,10 +74,10 @@ const AiStartModal = ({ opponent, me, initialCategoryId, onClose }: AiStartModal
   }, []);
 
   const begin = useCallback(
-    (categoryId: string) => {
+    (categoryId: string | null) => {
       setStage("starting");
       setError(null);
-      start({ opponentKey: opponent.key, categoryId }).then(
+      start({ opponentKey: opponent.key, categoryId, ...(mode ? { mode: mode.id } : {}) }).then(
         (game) => {
           if (!open.current) return;
           setStage("accepted");
@@ -90,7 +98,7 @@ const AiStartModal = ({ opponent, me, initialCategoryId, onClose }: AiStartModal
         }
       );
     },
-    [start, opponent.key, navigate]
+    [start, opponent.key, navigate, mode]
   );
 
   // The same bell a person-vs-person challenge rings, from opening it until it's accepted or closed.
@@ -101,14 +109,14 @@ const AiStartModal = ({ opponent, me, initialCategoryId, onClose }: AiStartModal
     return () => soundEngine.stopBellLoop();
   }, [ringing]);
 
-  // A rematch starts at once.
+  // A rematch (and Category roulette) starts at once.
   const startedRematch = useRef(false);
   useEffect(() => {
-    if (initialCategoryId && !startedRematch.current) {
+    if (startAtOnce && !startedRematch.current) {
       startedRematch.current = true;
-      begin(initialCategoryId);
+      begin(noCategory ? null : initialCategoryId ?? null);
     }
-  }, [initialCategoryId, begin]);
+  }, [startAtOnce, noCategory, initialCategoryId, begin]);
 
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
@@ -117,27 +125,29 @@ const AiStartModal = ({ opponent, me, initialCategoryId, onClose }: AiStartModal
 
   return (
     <ChallengeSheet
-      label={`Challenge ${opponent.nickname}`}
+      label={mode ? `${mode.name} with ${opponent.nickname}` : `Challenge ${opponent.nickname}`}
       me={me}
       opponent={{ name: opponent.nickname, avatar: opponent.avatarUrl }}
+      meClub={meClub}
       onClose={closable ? onClose : undefined}
       closeOutside
     >
       {stage === "accepted" ? (
         <div className="mid lb-hit" role="status">
           <h2>{opponent.nickname} accepted!</h2>
-          <p className="sub">Get ready</p>
+          <p className="sub">{mode ? `${mode.name}. Get ready` : "Get ready"}</p>
         </div>
       ) : stage === "starting" ? (
         <div className="mid" role="status">
           <h2>Challenging {opponent.nickname}</h2>
+          {mode && <p className="sub">{mode.name}</p>}
           <Loader2 className="w-6 h-6 animate-spin mx-auto mt-4" />
         </div>
       ) : stage === "error" && error ? (
         <AiErrorState
           error={error}
           opponentName={opponent.nickname}
-          onRetry={() => (selected ? begin(selected) : setStage("pick"))}
+          onRetry={() => (noCategory ? begin(null) : selected ? begin(selected) : setStage("pick"))}
           onPickCategory={() => {
             setSelected(null);
             setStage("pick");
@@ -146,6 +156,7 @@ const AiStartModal = ({ opponent, me, initialCategoryId, onClose }: AiStartModal
         />
       ) : (
         <>
+          {mode && <p className="sub mb-3">{mode.name}. Pick a category.</p>}
           <CategoryPicker
             categories={categories}
             loading={loadingCategories}

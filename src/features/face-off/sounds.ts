@@ -1,7 +1,14 @@
 import { soundEngine } from "@/lib/soundEngine";
+import { useLookStore } from "@/store/lookStore";
 
 /** The sounds of a head-to-head game, the same against a person or an AI player. */
-const play = (notes: Parameters<typeof soundEngine.tone>[0][]) => notes.forEach((n) => soundEngine.tone(n));
+type Note = Parameters<typeof soundEngine.tone>[0];
+const arcade = (n: Note): Note => ({ ...n, wave: "square", volume: Math.min(n.volume ?? 0.13, 0.06), hz: n.hz * 1.5, to: n.to ? n.to * 1.5 : undefined });
+/** The sound pack the player wears (Your look) comes from the look store. "Standard" plays every sound exactly as before. */
+const play = (notes: Note[]) => {
+  const arcadeOn = useLookStore.getState().pack === "Arcade";
+  notes.forEach((n) => soundEngine.tone(arcadeOn ? arcade(n) : n));
+};
 
 export const sounds = {
   tap: () => play([{ hz: 240, secs: 0.07, wave: "square", volume: 0.07 }]),

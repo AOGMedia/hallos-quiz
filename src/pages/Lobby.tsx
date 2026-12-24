@@ -32,6 +32,13 @@ import EmptyState from "@/features/lobby/EmptyState";
 import { record } from "@/features/lobby/record";
 import { sounds } from "@/features/face-off/sounds";
 import { useQuizProfileStore } from "@/store/quizProfileStore";
+import ClubStrip from "@/features/clubs/ClubStrip";
+import Plates from "@/features/climb/Plates";
+import PlaySection from "@/features/climb/play/PlaySection";
+import type { AiModeId } from "@/features/ai-opponents/api";
+import ClubSheet from "@/features/clubs/ClubSheet";
+import { useClubsOf, useMyClub } from "@/features/clubs/useClubs";
+import { useClimb, useLooksOf } from "@/features/climb/useClimb";
 import "@/features/lobby/lobby.css";
 
 type ModalState =
@@ -73,7 +80,7 @@ const Lobby = () => {
   const location = useLocation();
   const { data: aiData } = useAiOpponents();
   const aiEnabled = !!aiData?.enabled && aiData.opponents.length > 0;
-  const [aiTarget, setAiTarget] = useState<{ opponent: AiOpponent; categoryId?: string } | null>(null);
+  const [aiTarget, setAiTarget] = useState<{ opponent: AiOpponent; categoryId?: string; mode?: { id: AiModeId; name: string } } | null>(null);
 
   // "Rematch" and "Try a harder AI" on the results screen land here with the request in history state.
   useEffect(() => {
@@ -81,7 +88,8 @@ const Lobby = () => {
     if (!rematch || !aiData) return;
     navigate(location.pathname, { replace: true, state: null }); // once only, not again on back or refresh
     const opponent = aiData.opponents.find((o) => o.key === rematch.opponentKey);
-    if (opponent) setAiTarget({ opponent, categoryId: rematch.categoryId });
+    const mode = rematch.mode ? { id: rematch.mode, name: rematch.modeName ?? "" } : undefined;
+    if (opponent) setAiTarget({ opponent, categoryId: rematch.categoryId, mode });
   }, [location.state, location.pathname, aiData, navigate]);
 
   // "Challenge" on the message that a friend joined lands here with who to challenge.
@@ -368,7 +376,22 @@ const Lobby = () => {
     setSeen(false);
   };
 
-  const me = { name: userProfile.nickname, avatar: userProfile.avatar };
+  // Morgan clubs: yours, and everyone's on screen, in one request each.
+  const { data: myClub } = useMyClub();
+  const clubOf = useClubsOf((data?.players ?? []).map((p) => p.userId));
+  // Album looks (titles and frames): yours from your climb, others in one batched request. None shows if either fails.
+  const myLook = useClimb().data?.collection?.look ?? null;
+  const lookOf = useLooksOf((data?.players ?? []).map((p) => p.userId));
+  const [clubOpen, setClubOpen] = useState(false);
+  // "?club=1" (from a notification or the guide) opens the clubs, also when already in the lobby.
+  const wantsClub = new URLSearchParams(location.search).has("club");
+  useEffect(() => { if (wantsClub) setClubOpen(true); }, [wantsClub]);
+  const closeClub = () => {
+    setClubOpen(false);
+    if (new URLSearchParams(location.search).has("club")) navigate(location.pathname, { replace: true, state: location.state });
+  };
+
+  const me = { name: userProfile.nickname, avatar: userProfile.avatar, club: myClub?.club ?? null };
   const stats = useQuizProfileStore((s) => s.profile?.lobbyStats);
   const { data: boardData } = useChallenges({ status: "pending" });
   const openChallenges = boardData?.challenges?.length ?? 0;
@@ -389,6 +412,8 @@ const Lobby = () => {
       name: p.nickname,
       avatar: p.avatarUrl,
       line: record(p.wins, p.losses),
+      club: clubOf(p.userId),
+      worn: lookOf(p.userId),
       challenge: () => handleChallenge(p),
     })),
   ];
@@ -424,12 +449,15 @@ const Lobby = () => {
           <>
             {(rival || isLoading) && (
               <Stage
-                me={{ ...me, line: stats && stats.wins + stats.losses > 0 ? record(stats.wins, stats.losses) : "No games yet" }}
+                me={{ ...me, worn: myLook, line: stats && stats.wins + stats.losses > 0 ? record(stats.wins, stats.losses) : "No games yet" }}
                 rival={rival}
                 onSomeoneElse={rivals.length > 1 ? someoneElse : undefined}
                 onInvite={() => setShowInviteModal(true)}
               />
             )}
+            <Plates />
+            <PlaySection opponents={aiPlayers} onStart={(opponent, mode) => setAiTarget({ opponent, mode })} />
+            {myClub && <ClubStrip me={myClub} onOpen={() => { sounds.hop(); setClubOpen(true); }} />}
             {/* Live matches happening right now: renders nothing when idle */}
             <LiveMatchesPanel />
           </>
@@ -482,6 +510,7 @@ const Lobby = () => {
                       onChallenge={() => handleChallenge(player)}
                       onPeek={() => setRivalId(`p-${player.userId}`)}
                       userId={player.userId}
+                      club={clubOf(player.userId)}
                       onMessage={() => handleMessage(player)}
                     />
                   ))}
@@ -549,14 +578,25 @@ const Lobby = () => {
 
       {aiTarget && (
         <AiStartModal
-          key={aiTarget.opponent.key + (aiTarget.categoryId ?? "")}
+          meClub={me.club}
+          key={aiTarget.opponent.key + (aiTarget.categoryId ?? "") + (aiTarget.mode?.id ?? "")}
           opponent={aiTarget.opponent}
           me={me}
           initialCategoryId={aiTarget.categoryId}
+          mode={aiTarget.mode}
           onClose={() => setAiTarget(null)}
         />
       )}
 
+      {clubOpen && myClub && (
+        <ClubSheet
+          me={myClub}
+          name={me.name}
+          avatar={me.avatar}
+          onTopUp={(target) => navigate(`/wallet?reach=${target}`)}
+          onClose={closeClub}
+        />
+      )}
       {showInviteModal && (
         <InviteSheet me={me} onClose={() => setShowInviteModal(false)} />
       )}
@@ -564,6 +604,8 @@ const Lobby = () => {
       {modalState === "challenge" && selectedPlayer && (
         <ChallengeModal
           player={{ name: selectedPlayer.nickname, avatar: selectedPlayer.avatarUrl }}
+          meClub={me.club}
+          opponentClub={clubOf(selectedPlayer.userId)}
           me={me}
           onClose={closeModal}
           onChallenge={handleChallengeSubmit}
@@ -572,6 +614,8 @@ const Lobby = () => {
 
       {(["confirm", "waiting", "timeout", "rejected", "accepted", "counter"] as ModalState[]).includes(modalState) && selectedPlayer && (
         <ChallengeStatusModal
+          meClub={me.club}
+          opponentClub={clubOf(selectedPlayer.userId)}
           type={modalState as "confirm" | "waiting" | "timeout" | "rejected" | "accepted" | "counter"}
           player={{ name: selectedPlayer.nickname, avatar: selectedPlayer.avatarUrl }}
           challenger={{ name: userProfile.nickname || "You", avatar: userProfile.avatar }}

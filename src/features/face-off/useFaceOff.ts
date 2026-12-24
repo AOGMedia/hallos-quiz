@@ -5,7 +5,7 @@ import { joinMatch, submitAnswer } from "@/lib/socket/emitters";
 import type { AnswerRecordedPayload, MatchEndedPayload, OpponentProgressPayload } from "@/lib/socket/events";
 import { getSocket, onConnectionChange } from "@/lib/socket/socket";
 import { isOver, readLog, saveLog, saveResult, type StoredMatch } from "./match";
-import { asAnswer, learn, type Log } from "./rounds";
+import { asAnswer, forget, learn, type Log } from "./rounds";
 
 export const QUESTION_SECONDS = 10;
 /** How long the answer stays up in a person-vs-person game. The server counts on this (services/answerTime.js). */
@@ -20,6 +20,10 @@ const CHECK_AFTER_MS = 7000;
 const GIVE_UP_MS = 45000;
 const POLL_MS = 3000;
 const POLL_MAX = 60;
+/** The server couldn't save an answer: the player picks again. After this many on one question the clock stops forcing a timeout. */
+const SAVE_TRIES = 3;
+/** Picking again after the time ran out: long enough to read the message and choose. */
+const AGAIN_SECONDS = 3;
 
 interface ServerSide {
   userId: number;
@@ -45,13 +49,18 @@ export function useFaceOff(match: StoredMatch) {
   const total = questions.length;
   const myId = useMemo(getMyUserId, []);
   const turns = match.ai?.turns;
+  // A way to play against an AI player can have its own clock (Speed round, the boss: 5 seconds).
+  const mode = match.ai?.mode;
+  const clock = mode?.clock && mode.clock > 0 ? mode.clock : QUESTION_SECONDS;
+  // Sudden death ends at the first question only one player gets right, so it can end before the last one.
+  const endsEarly = mode?.id === "sudden";
   const saved = isOver() ? match.finalScores : undefined;
 
   const [phase, setPhase] = useState<"intro" | "playing" | "results">(saved ? "results" : "intro");
   const [index, setIndex] = useState(0);
   const [answered, setAnswered] = useState(false);
   const [revealed, setRevealed] = useState(false);
-  const [timeLeft, setTimeLeft] = useState(QUESTION_SECONDS);
+  const [timeLeft, setTimeLeft] = useState(clock);
   const [log, setLog] = useState<Log>(() => readLog(matchId));
   const [myScore, setMyScore] = useState(saved?.p1 ?? 0);
   const [theirScore, setTheirScore] = useState(saved?.p2 ?? 0);
@@ -61,13 +70,21 @@ export function useFaceOff(match: StoredMatch) {
   const [leftEarly, setLeftEarly] = useState<"me" | "them" | undefined>(saved?.leftEarly);
   const [offline, setOffline] = useState(false);
   const [skipWait, setSkipWait] = useState(-1);
+  // The server refused my last answer: "again" to pick again, "stuck" after several tries.
+  const [saveFailed, setSaveFailed] = useState<null | "again" | "stuck">(null);
 
   const question = questions[index];
   const round = question ? log[question.id] : undefined;
   const shownAt = useRef(Date.now());
   const done = useRef(new Set<string>());
+  // The server has ended the game while this question's answer is still to be shown.
+  const over = useRef(false);
   const here = useRef({ index, answered });
   here.current = { index, answered };
+  // The answer sent and not yet confirmed, and the seconds that were left when it was picked.
+  const pending = useRef<{ id: string; left: number } | null>(null);
+  const failures = useRef(new Map<string, number>());
+  const resumeFrom = useRef<number | null>(null);
 
   useEffect(() => saveLog(matchId, log), [matchId, log]);
   useEffect(() => onConnectionChange((connected) => setOffline(!connected)), []);
@@ -78,6 +95,10 @@ export function useFaceOff(match: StoredMatch) {
     const socket = getSocket();
 
     const onRecorded = (d: AnswerRecordedPayload) => {
+      if (pending.current?.id === d.questionId) {
+        pending.current = null;
+        setSaveFailed(null);
+      }
       const correct = d.correct ?? d.isCorrect ?? false;
       const points = d.pointsEarned ?? 0;
       setMyScore((s) => s + points);
@@ -113,13 +134,34 @@ export function useFaceOff(match: StoredMatch) {
       saveResult({ p1: mine, p2: theirs, winnerId: winner, seconds: times, leftEarly: left });
       // On the last question, let its answer be seen first; `next` moves on.
       const { index: i, answered: a } = here.current;
-      if (left || !a || i < total - 1) setPhase("results");
+      // Sudden death ends early on purpose: show the deciding answer first, then the results.
+      if (left || !a || (i < total - 1 && !endsEarly)) setPhase("results");
+      else over.current = true;
     };
 
     const onDisconnect = (reason: string) => {
       if (reason === "io server disconnect") setPhase((p) => (p === "playing" ? "results" : p));
     };
-    const onError = (e: { message?: string }) => console.error("[FaceOff] socket error:", e?.message);
+    // The server couldn't take my answer. Tell the player and let them pick again,
+    // rather than waiting on an answer the server never got.
+    const onError = (e: { code?: string; message?: string; questionId?: string }) => {
+      console.error("[FaceOff] socket error:", e?.message);
+      if (e?.code !== "SUBMIT_ANSWER_ERROR" && e?.code !== "RATE_LIMIT_EXCEEDED") return;
+      const sent = pending.current;
+      if (!sent || (e.questionId && e.questionId !== sent.id)) return;
+      pending.current = null;
+      const message = String(e.message ?? "");
+      if (/already answered/i.test(message)) return; // the server has it
+      if (/not active|not found/i.test(message)) return setPhase((p) => (p === "playing" ? "results" : p)); // the game is over
+      if (questions[here.current.index]?.id !== sent.id) return; // already moved on
+      const tries = (failures.current.get(sent.id) ?? 0) + 1;
+      failures.current.set(sent.id, tries);
+      done.current.delete(sent.id);
+      resumeFrom.current = tries >= SAVE_TRIES ? 0 : Math.max(AGAIN_SECONDS, Math.ceil(sent.left));
+      setLog((was) => forget(was, sent.id));
+      setAnswered(false);
+      setSaveFailed(tries >= SAVE_TRIES ? "stuck" : "again");
+    };
 
     const handlers = [
       ["answer_recorded", onRecorded], ["opponent_progress", onProgress], ["match_ended", onEnded],
@@ -138,6 +180,8 @@ export function useFaceOff(match: StoredMatch) {
       const ai = sides.find((s) => Number(s.userId) !== myId);
       const mine = me?.answers?.length ?? 0;
       if (mine === 0) return;
+      // Sudden death may have ended before the last question.
+      if (endsEarly && m?.status && m.status !== "active") return setPhase("results");
       setMyScore(me?.score ?? 0);
       setTheirScore(ai?.score ?? 0);
       setTheirCount((n) => Math.max(n, ai?.answers?.length ?? 0));
@@ -151,28 +195,37 @@ export function useFaceOff(match: StoredMatch) {
   const locked = theirTurn && !answered;
 
   const next = useCallback(() => {
-    if (index >= total - 1) return setPhase("results");
+    if (over.current || index >= total - 1) return setPhase("results");
     setIndex(index + 1);
+    setSaveFailed(null);
     setAnswered(false);
     setRevealed(false);
-    setTimeLeft(QUESTION_SECONDS);
-  }, [index, total]);
+    setTimeLeft(clock);
+  }, [index, total, clock]);
 
   const answer = useCallback((value: string | null) => {
     if (phase !== "playing" || !question || locked || done.current.has(question.id)) return;
     done.current.add(question.id);
-    const took = value === null ? QUESTION_SECONDS : Math.min(QUESTION_SECONDS, (Date.now() - shownAt.current) / 1000);
+    const took = value === null ? clock : Math.min(clock, (Date.now() - shownAt.current) / 1000);
     setAnswered(true);
+    setSaveFailed((f) => (f === "stuck" ? f : null));
+    pending.current = { id: question.id, left: clock - took };
     setLog((was) => learn(was, question.id, "mine", { answer: value, seconds: took }));
     submitAnswer({ matchId, questionId: question.id, answer: value ?? "timeout", timeInSeconds: Math.floor(took), answerSeconds: took });
-  }, [phase, question, locked, matchId]);
+  }, [phase, question, locked, matchId, clock]);
 
   const answerRef = useRef(answer);
   answerRef.current = answer;
   useEffect(() => {
     if (phase !== "playing" || answered || locked) return;
-    shownAt.current = Date.now();
-    let left = QUESTION_SECONDS;
+    // Picking again after the server lost the answer: carry on from where the clock was.
+    // 0 means it has failed too often: no clock, so it can't send timeouts in a loop.
+    const from = resumeFrom.current ?? clock;
+    resumeFrom.current = null;
+    shownAt.current = Date.now() - (clock - from) * 1000;
+    setTimeLeft(from);
+    if (from <= 0) return;
+    let left = from;
     const timer = setInterval(() => {
       left -= 1;
       setTimeLeft(left);
@@ -182,7 +235,7 @@ export function useFaceOff(match: StoredMatch) {
       }
     }, 1000);
     return () => clearInterval(timer);
-  }, [phase, index, answered, locked]);
+  }, [phase, index, answered, locked, clock]);
 
   // The AI's turn clock, counted down while the player watches it choose.
   const aiChoosing = theirTurn && answered;
@@ -270,7 +323,9 @@ export function useFaceOff(match: StoredMatch) {
         const winner = Number(m.winnerId);
         const times: [number | null, number | null] = [timeOf(me), timeOf(them)];
         // Settled with questions still unanswered: somebody left, and it wasn't the winner.
-        const unfinished = [me, them].some((p) => (p?.answers?.length ?? 0) < total);
+        // Sudden death stops early with both on the same question: that's the game, not someone leaving.
+        const stoppedTogether = endsEarly && (me?.answers?.length ?? 0) === (them?.answers?.length ?? 0);
+        const unfinished = !stoppedTogether && [me, them].some((p) => (p?.answers?.length ?? 0) < total);
         const left = unfinished ? (winner === myId ? "them" : "me") : undefined;
         setWinnerId(winner);
         setSeconds(times);
@@ -288,7 +343,7 @@ export function useFaceOff(match: StoredMatch) {
       open = false;
       clearTimeout(timer);
     };
-  }, [phase, matchId, myId]);
+  }, [phase, matchId, myId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const won = winnerId === null ? null : winnerId > 0 && myId !== null ? winnerId === myId : myScore > theirScore;
 
@@ -299,8 +354,8 @@ export function useFaceOff(match: StoredMatch) {
   return {
     phase, start: () => setPhase("playing"),
     questions, index, total, question, round, log,
-    answered, revealed, locked, theirTurn, timeLeft, answer, inTurns: !!turns, aiChoosing, theirLeft,
+    answered, revealed, locked, theirTurn, timeLeft, clock, mode, answer, inTurns: !!turns, aiChoosing, theirLeft,
     myScore: held(myScore, round?.mine?.points), theirScore: held(theirScore, round?.theirs?.points),
-    theirCount, offline, won, seconds, leftEarly,
+    theirCount, offline, won, seconds, leftEarly, saveFailed,
   };
 }

@@ -17,6 +17,9 @@ interface Player {
 }
 
 interface ChallengeStatusModalProps {
+  /** Morgan clubs, shown on the two pictures. */
+  meClub?: import("@/features/clubs/model").ClubId | null;
+  opponentClub?: import("@/features/clubs/model").ClubId | null;
   type: ChallengeModalType;
   player: Player;
   challenger?: Player;
@@ -55,6 +58,8 @@ const ChallengeStatusModal = ({
   onDeclineCounter,
   onTimeout,
   seen = false,
+  meClub,
+  opponentClub,
 }: ChallengeStatusModalProps) => {
   const [countdown, setCountdown] = useState(59);
   const lastType = useRef(type);
@@ -82,7 +87,7 @@ const ChallengeStatusModal = ({
   const oops = error && <p className="lb-oops mb-4" role="alert"><AlertCircle className="w-4 h-4" /> {error}</p>;
 
   return (
-    <ChallengeSheet label="Your challenge" me={challenger} opponent={player} onClose={closable ? onClose : undefined}>
+    <ChallengeSheet label="Your challenge" me={challenger} opponent={player} meClub={meClub} opponentClub={opponentClub} onClose={closable ? onClose : undefined}>
       <div className="mid">
         {type === "confirm" && (
           <>

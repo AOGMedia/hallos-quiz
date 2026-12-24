@@ -532,6 +532,15 @@ export const onChallengeSeenScoped = (
   return () => { socket.off("challenge_seen", cb); };
 };
 
+/** The challenge was answered on another of this player's screens, or ran out. */
+export const onChallengeClosedScoped = (
+  cb: (data: { challengeId: string }) => void
+): (() => void) => {
+  const socket = getSocket();
+  socket.on("challenge_closed", cb);
+  return () => { socket.off("challenge_closed", cb); };
+};
+
 export const onChallengeCancelledScoped = (
   cb: (data: { challengeId: string }) => void
 ): (() => void) => {
