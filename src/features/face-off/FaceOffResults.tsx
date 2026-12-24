@@ -61,7 +61,14 @@ const FaceOffResults = ({ me, them, scores, won, seconds, leftEarly, questions: 
   // Sudden death stops at the first question only one player gets right: the rest were never played.
   const sudden = mode === "sudden";
   const answered = (id: string) => log[id]?.mine?.correct !== undefined || log[id]?.theirs?.correct !== undefined;
-  const questions = sudden && won !== null && !leftEarly ? all.filter((q) => answered(q.id)) : all;
+  // The question only one of the two got right. Between people each plays at their own pace,
+  // so it isn't always the last one answered.
+  const decisive = all.findIndex((q) => {
+    const { mine, theirs } = log[q.id] ?? {};
+    return mine?.correct !== undefined && theirs?.correct !== undefined && mine.correct !== theirs.correct;
+  });
+  const upToMiss = decisive >= 0 ? all.slice(0, decisive + 1) : all.filter((q) => answered(q.id));
+  const questions = sudden && won !== null && !leftEarly ? upToMiss : all;
   const ids = questions.map((q) => q.id);
   const total = questions.length;
   const times: [number | null, number | null] = [

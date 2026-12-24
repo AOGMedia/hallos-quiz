@@ -3,6 +3,11 @@ import ChallengeSheet from "@/features/lobby/ChallengeSheet";
 import CategoryPicker from "@/features/lobby/CategoryPicker";
 import { useCategories } from "@/hooks/useChallenge";
 import type { QuizCategory } from "@/lib/api/lobby";
+import TypePicker from "@/features/game-types/TypePicker";
+import TypeBadge from "@/features/game-types/TypeBadge";
+import type { TypeId } from "@/features/game-types/model";
+
+type GameType = TypeId | null;
 
 interface ChallengeModalProps {
   /** Morgan clubs, shown on the two pictures. */
@@ -11,6 +16,8 @@ interface ChallengeModalProps {
   player: {
     name: string;
     avatar: string;
+    /** Needed for the types of game: both players must have each one's level. */
+    userId?: number;
   };
   me?: { name: string; avatar: string };
   onClose: () => void;
@@ -18,6 +25,8 @@ interface ChallengeModalProps {
     categoryId: string;
     categoryName: string;
     wagerAmount: number;
+    /** A way to play; left out for a normal game. */
+    mode?: GameType;
   }) => void;
 }
 
@@ -27,6 +36,10 @@ const ChallengeModal = ({ player, me, meClub, opponentClub, onClose, onChallenge
   const [selectedCategory, setSelectedCategory] = useState<QuizCategory | null>(null);
   const [wagerAmount, setWagerAmount] = useState(0);
   const [customWager, setCustomWager] = useState("");
+  const [mode, setMode] = useState<GameType>(null);
+  // Ways to play are free for now; roulette picks its own categories.
+  const free = mode !== null;
+  const roulette = mode === "roulette";
 
   const { data: categoriesData, isLoading: loadingCategories } = useCategories();
   const allCategories = categoriesData?.categories ?? [];
@@ -35,21 +48,31 @@ const ChallengeModal = ({ player, me, meClub, opponentClub, onClose, onChallenge
     setSelectedCategory((prev) => prev?.id === cat.id ? null : cat);
   };
 
-  const effectiveWager = customWager !== "" ? parseInt(customWager) || 0 : wagerAmount;
+  const effectiveWager = free ? 0 : customWager !== "" ? parseInt(customWager) || 0 : wagerAmount;
 
   // 0 wager is valid (free match), negative is not
   const isWagerValid = effectiveWager >= 0 && (customWager === "" || !isNaN(parseInt(customWager)));
-  const canChallenge = selectedCategory !== null && isWagerValid;
+  const canChallenge = (roulette || selectedCategory !== null) && isWagerValid;
 
   const handleChallenge = () => {
-    if (!canChallenge || !selectedCategory) return;
-    onChallenge({ categoryId: selectedCategory.id, categoryName: selectedCategory.name, wagerAmount: effectiveWager });
+    if (!canChallenge) return;
+    if (roulette) return onChallenge({ categoryId: "", categoryName: "Every question a surprise", wagerAmount: 0, mode });
+    if (!selectedCategory) return;
+    onChallenge({ categoryId: selectedCategory.id, categoryName: selectedCategory.name, wagerAmount: effectiveWager, ...(mode ? { mode } : {}) });
   };
 
   return (
-    <ChallengeSheet label={`Challenge ${player.name}`} me={me} opponent={player} meClub={meClub} opponentClub={opponentClub} onClose={onClose}>
-      <CategoryPicker categories={allCategories} loading={loadingCategories} selected={selectedCategory?.id ?? null} onPick={toggleCategory} />
+    <ChallengeSheet label={`Challenge ${player.name}`} me={me} opponent={player} meClub={meClub} opponentClub={opponentClub} onClose={onClose} badge={mode ? <TypeBadge type={mode} /> : undefined}>
+      {player.userId ? <TypePicker value={mode} onPick={setMode} them={{ userId: player.userId, name: player.name }} /> : null}
 
+      {!roulette && <CategoryPicker categories={allCategories} loading={loadingCategories} selected={selectedCategory?.id ?? null} onPick={toggleCategory} />}
+
+      {free ? (
+        <div className="lb-part">
+          <div className="top"><h3>Morgan Points on it</h3></div>
+          <p className="sub">Free match. Points on these games are coming later. Wins still count on your record.</p>
+        </div>
+      ) : (
       <div className="lb-part">
         <div className="top"><h3>Morgan Points on it</h3></div>
         <div className="lb-chips">
@@ -84,9 +107,10 @@ const ChallengeModal = ({ player, me, meClub, opponentClub, onClose, onChallenge
           <p className="sub">Free match. Nothing to lose.</p>
         )}
       </div>
+      )}
 
       <button className="lb-btn main lb-full" onClick={handleChallenge} disabled={!canChallenge}>
-        {selectedCategory === null
+        {!roulette && selectedCategory === null
           ? "Pick a category"
           : effectiveWager > 0
           ? `Challenge for ${effectiveWager.toLocaleString()} MP`

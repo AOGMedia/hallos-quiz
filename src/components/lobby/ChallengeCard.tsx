@@ -34,7 +34,7 @@ const ChallengeCard = ({ challenge, onAccept, onDecline, isAccepting, isDeclinin
       <div className="txt">
         <h3 className="lb-cut">{displayName}</h3>
         {challenge.challengerWins !== undefined && <p>{record(challenge.challengerWins, challenge.challengerLosses)}</p>}
-        <p>{challenge.categoryName}, {timeLeft(challenge.expiresAt)}</p>
+        <p>{challenge.gameType ? `${challenge.gameType.name}, ` : ""}{challenge.categoryName}, {timeLeft(challenge.expiresAt)}</p>
         <p className="lb-pot lb-num">{points > 0 ? `${points.toLocaleString()} MP` : "Free"}</p>
         <p>{points > 0 ? "each, winner takes all" : "no points at stake"}</p>
         <div className="acts">

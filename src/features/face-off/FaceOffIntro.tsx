@@ -3,6 +3,8 @@ import Face, { type Player } from "./Face";
 import { sounds } from "./sounds";
 import { entranceClass, frameShadow } from "@/features/climb/cards";
 import "@/features/climb/climb4.css";
+import TypeIntro from "@/features/game-types/TypeIntro";
+import { isType } from "@/features/game-types/model";
 
 /** What a player wears from the album, shown in the intro only. Missing means the intro is as it always was. */
 export interface IntroLook { frame?: string | null; entrance?: string | null }
@@ -17,10 +19,12 @@ interface FaceOffIntroProps {
   onDone: () => void;
   myLook?: IntroLook | null;
   theirLook?: IntroLook | null;
+  /** A special type of game: its card shows over the countdown. */
+  type?: string | null;
 }
 
 /** Both players face to face, then 3, 2, 1. Always 4 seconds, so two people start together. */
-const FaceOffIntro = ({ me, them, onDone, myLook, theirLook }: FaceOffIntroProps) => {
+const FaceOffIntro = ({ me, them, onDone, myLook, theirLook, type }: FaceOffIntroProps) => {
   const [count, setCount] = useState(3);
   const done = useRef(onDone);
   done.current = onDone;
@@ -55,6 +59,7 @@ const FaceOffIntro = ({ me, them, onDone, myLook, theirLook }: FaceOffIntroProps
         </div>
         <div className="fo-count"><span key={count}>{count}</span></div>
       </div>
+      {isType(type) && <TypeIntro type={type} />}
     </div>
   );
 };

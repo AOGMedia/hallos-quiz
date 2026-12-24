@@ -10,6 +10,8 @@ import { MiniBoard } from "@/features/climb/art";
 import "@/features/climb/climb4.css";
 import "@/features/climb/play/play.css";
 import type { useFaceOff } from "./useFaceOff";
+import TypeLayer from "@/features/game-types/TypeLayer";
+import { isType } from "@/features/game-types/model";
 
 interface FaceOffBoardProps {
   /** The game board you wear (Your look). Decoration only; only you see it. */
@@ -112,7 +114,7 @@ const FaceOffBoard = ({ game, me, them, isAI, onForfeit, board, reactions }: Fac
   const faster = typeof mySecs === "number" && typeof theirSecs === "number" ? Math.sign(theirSecs - mySecs) : 0;
 
   return (
-    <div className="fo">
+    <div className="fo" data-type={isType(mode?.id) ? mode.id : undefined}>
       <Beams />
       {game.offline ? (
         <div className="fo-offline" role="status">Reconnecting. Your answers are saved.</div>
@@ -149,6 +151,7 @@ const FaceOffBoard = ({ game, me, them, isAI, onForfeit, board, reactions }: Fac
             })}
           </ol>
 
+          {isType(mode?.id) && <TypeLayer type={mode.id} game={game} theirName={them.name} />}
           <div className="fo-q">
             <div className="fo-meta">
               <span>

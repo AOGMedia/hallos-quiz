@@ -30,6 +30,7 @@ interface ServerSide {
   score?: number;
   answers?: unknown[];
   answerTimes?: number[];
+  status?: string;
 }
 const timeOf = (p?: ServerSide) =>
   p?.answerTimes?.length && p.answerTimes.length === p.answers?.length ? p.answerTimes.reduce((a, b) => a + b, 0) : null;
@@ -50,7 +51,8 @@ export function useFaceOff(match: StoredMatch) {
   const myId = useMemo(getMyUserId, []);
   const turns = match.ai?.turns;
   // A way to play against an AI player can have its own clock (Speed round, the boss: 5 seconds).
-  const mode = match.ai?.mode;
+  // Games between people can have one too (modules/gameTypes on the server).
+  const mode = match.ai?.mode ?? match.mode;
   const clock = mode?.clock && mode.clock > 0 ? mode.clock : QUESTION_SECONDS;
   // Sudden death ends at the first question only one player gets right, so it can end before the last one.
   const endsEarly = mode?.id === "sudden";
@@ -324,7 +326,10 @@ export function useFaceOff(match: StoredMatch) {
         const times: [number | null, number | null] = [timeOf(me), timeOf(them)];
         // Settled with questions still unanswered: somebody left, and it wasn't the winner.
         // Sudden death stops early with both on the same question: that's the game, not someone leaving.
-        const stoppedTogether = endsEarly && (me?.answers?.length ?? 0) === (them?.answers?.length ?? 0);
+        // Between people each plays at their own pace, so counts differ when it stops: only a forfeit is leaving.
+        const stoppedTogether = endsEarly && (turns
+          ? (me?.answers?.length ?? 0) === (them?.answers?.length ?? 0)
+          : !sides.some((p) => p.status === "forfeited"));
         const unfinished = !stoppedTogether && [me, them].some((p) => (p?.answers?.length ?? 0) < total);
         const left = unfinished ? (winner === myId ? "them" : "me") : undefined;
         setWinnerId(winner);

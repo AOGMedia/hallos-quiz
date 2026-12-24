@@ -5,6 +5,7 @@ import { Search, UserPlus } from "lucide-react";
 import LobbyPlayerCard from "@/components/lobby/LobbyPlayerCard";
 import ChallengeModal from "@/components/modals/ChallengeModal";
 import ChallengeStatusModal from "@/components/modals/ChallengeStatusModal";
+import { TYPES } from "@/features/game-types/model";
 import ChallengeBoardTab from "@/components/lobby/ChallengeBoardTab";
 import LiveMatchesPanel from "@/components/lobby/LiveMatchesPanel";
 import InviteSheet from "@/features/invite/InviteSheet";
@@ -68,6 +69,8 @@ const Lobby = () => {
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>("");
   const [wagerAmount, setWagerAmount] = useState(0);
+  // A type of game picked in the challenge window (features/game-types); null for a normal game.
+  const [gameType, setGameType] = useState<import("@/features/game-types/model").TypeId | null>(null);
   const [challengeId, setChallengeId] = useState<string | null>(null);
   const [challengeError, setChallengeError] = useState<string | null>(null);
   const [counterOffer, setCounterOffer] = useState<{ amount: number; opponentNickname: string; challengeId: string } | null>(null);
@@ -175,6 +178,7 @@ const Lobby = () => {
         player2: { userId: payload.opponent.userId, name: payload.opponent.nickname, avatar: payload.opponent.avatarUrl },
         questions: payload.questions,
         challengerId: getMyId(),
+        ...(payload.mode ? { mode: payload.mode } : {}),
       }));
       // Join match room immediately so we don't miss opponent_progress events
       joinMatch(payload.matchId);
@@ -308,6 +312,7 @@ const Lobby = () => {
       player2: { userId: opponent.userId, name: opponent.nickname, avatar: opponent.avatarUrl },
       questions: match.questions,
       challengerId: match.challengerId,
+      ...(match.mode ? { mode: match.mode } : {}),
     }));
 
     joinMatch(match.matchId);
@@ -334,7 +339,8 @@ const Lobby = () => {
     });
   };
 
-  const handleChallengeSubmit = (payload: { categoryId: string; categoryName: string; wagerAmount: number }) => {
+  const handleChallengeSubmit = (payload: { categoryId: string; categoryName: string; wagerAmount: number; mode?: import("@/features/game-types/model").TypeId | null }) => {
+    setGameType(payload.mode ?? null);
     setSelectedCategories([payload.categoryName]); // display name for UI
     setSelectedCategoryId(payload.categoryId);     // UUID for API
     setWagerAmount(payload.wagerAmount);
@@ -355,6 +361,7 @@ const Lobby = () => {
         wagerAmount,
         categoryId: selectedCategoryId,  // real UUID
         opponentId: selectedPlayer.userId,
+        ...(gameType ? { gameType } : {}),
       },
       {
         onSuccess: (data) => {
@@ -584,7 +591,7 @@ const Lobby = () => {
           </>
         ) : (
           <ChallengeBoardTab
-            onAccept={(challengeId, matchId, challenger, questions) => {
+            onAccept={(challengeId, matchId, challenger, questions, mode) => {
               // Safety check: don't navigate if no questions
               if (!questions || questions.length === 0) {
                 console.warn("[Lobby] Challenge accepted but no questions received");
@@ -606,6 +613,7 @@ const Lobby = () => {
                 player2: { userId: challenger.userId, name: challenger.nickname, avatar: challenger.avatarUrl },
                 questions: questions ?? [],
                 challengerId: challenger.userId,
+                ...(mode ? { mode } : {}),
               }));
               // Join match room immediately
               joinMatch(matchId);
@@ -643,7 +651,7 @@ const Lobby = () => {
 
       {modalState === "challenge" && selectedPlayer && (
         <ChallengeModal
-          player={{ name: selectedPlayer.nickname, avatar: selectedPlayer.avatarUrl }}
+          player={{ name: selectedPlayer.nickname, avatar: selectedPlayer.avatarUrl, userId: selectedPlayer.userId }}
           meClub={me.club}
           opponentClub={clubOf(selectedPlayer.userId)}
           me={me}
@@ -661,6 +669,7 @@ const Lobby = () => {
           challenger={{ name: userProfile.nickname || "You", avatar: userProfile.avatar }}
           categories={selectedCategories.length > 0 ? selectedCategories : ["General knowledge"]}
           wagerAmount={wagerAmount}
+          gameType={gameType ? TYPES[gameType].name : null}
           counterAmount={counterOffer?.amount}
           onClose={closeStatus}
           onConfirm={isCreatingChallenge ? undefined : handleConfirmChallenge}

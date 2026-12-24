@@ -135,7 +135,7 @@ const FaceOffGame = ({ match }: { match: StoredMatch }) => {
     document.documentElement.scrollTop = 0;
   }, [game.phase]);
 
-  if (game.phase === "intro") return <FaceOffIntro me={me} them={them} onDone={game.start} myLook={myLook} theirLook={isAI ? null : theirLook(them.userId)} />;
+  if (game.phase === "intro") return <FaceOffIntro me={me} them={them} onDone={game.start} myLook={myLook} theirLook={isAI ? null : theirLook(them.userId)} type={game.mode?.id} />;
 
   if (game.phase === "playing") {
     return (
@@ -173,7 +173,7 @@ const FaceOffGame = ({ match }: { match: StoredMatch }) => {
         log={log}
         theirCount={game.theirCount}
         knockout={!!tournamentId}
-        mode={ai?.mode?.id}
+        mode={game.mode?.id}
         extra={!game.leftEarly ? <ClimbGain matchId={match.matchId} ready={game.won !== null} /> : null}
         actions={
           <>

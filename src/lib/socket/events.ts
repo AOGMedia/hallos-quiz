@@ -105,6 +105,8 @@ export interface IncomingChallengePayload {
   expiresAt: string;
   /** A counter-offer: the challenge of ours it answers. */
   counterOf?: string;
+  /** A type of game (Speed round...). Free, so no points to change. */
+  gameType?: import("@/features/ai-opponents/api").AiMode;
 }
 
 export const onIncomingChallenge = (cb: (data: IncomingChallengePayload) => void): void => {
@@ -135,6 +137,8 @@ export interface ChallengeAcceptedPayload {
   /** Present when this match is a tournament knockout pairing, not a 1v1 lobby challenge */
   tournamentId?: string;
   roundNumber?: number;
+  /** A type of game (Speed round...): its clock and rules. */
+  mode?: import("@/features/ai-opponents/api").AiMode;
 }
 
 export interface ChallengeDeclinedPayload {

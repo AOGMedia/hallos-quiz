@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import IncomingChallengeModal from "@/components/modals/IncomingChallengeModal";
+import { isType } from "@/features/game-types/model";
 import { myPlayer } from "@/features/invite/enterMatch";
 import { useAcceptChallenge, useCounterOffer, useDeclineChallenge } from "@/hooks/useChallenge";
 import { getMyUserId } from "@/lib/auth/currentUser";
@@ -166,6 +167,7 @@ const IncomingChallenges = () => {
       challengerClub={clubOf(challenge.challenger.userId)}
       categories={[challenge.categoryName]}
       wagerAmount={challenge.wagerAmount}
+      gameType={isType(challenge.gameType?.id) ? challenge.gameType.id : null}
       expiresInSeconds={Math.max(0, Math.floor(msLeft(challenge) / 1000))}
       onAccept={() => {
         soundEngine.stopRing();
@@ -187,6 +189,7 @@ const IncomingChallenges = () => {
               player2: { userId: challenge.challenger.userId, name: challenge.challenger.nickname, avatar: challenge.challenger.avatarUrl },
               questions: res.questions ?? [],
               challengerId: challenge.challenger.userId,
+              ...(res.mode ? { mode: res.mode } : {}),
             }));
             // Join the match room straight away so no opponent_progress is missed.
             joinMatch(res.matchId);

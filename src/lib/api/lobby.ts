@@ -8,6 +8,8 @@ export interface CreateChallengePayload {
   wagerAmount: number;
   categoryId: string;
   opponentId?: number | null;
+  /** A type of game (modules/gameTypes): free, for one player. */
+  gameType?: "roulette" | "speed" | "sudden";
 }
 
 export interface CreateChallengeResponse {
@@ -42,6 +44,8 @@ export interface Challenge {
   status: ChallengeStatus;
   createdAt: string;
   expiresAt: string;
+  /** A type of game (Speed round...). */
+  gameType?: import("@/features/ai-opponents/api").AiMode;
 }
 
 export interface GetChallengesParams {
@@ -78,6 +82,8 @@ export interface AcceptChallengeResponse {
     nickname: string;
     avatarUrl: string;
   };
+  /** A type of game (Speed round...): its clock and rules. */
+  mode?: import("@/features/ai-opponents/api").AiMode;
 }
 
 /** The game this player is in right now. Unlike accepting one, it names the other player `opponent`. */
