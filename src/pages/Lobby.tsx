@@ -19,9 +19,14 @@ import {
   onChallengeTimeoutScoped,
   onChallengeCounterScoped,
   onChallengeSeenScoped,
+  onChallengeClosedScoped,
+  onChallengeCancelledScoped,
   type ChallengeAcceptedPayload,
 } from "@/lib/socket/events";
-import { joinMatch } from "@/lib/socket/emitters";
+import { joinMatch, sayChallengeSeen } from "@/lib/socket/emitters";
+import { useQueryClient } from "@tanstack/react-query";
+import { CHUTA_KEYS } from "@/hooks/useChutaWallet";
+import { useLobbyHandles } from "@/features/challenge/lobbyHandles";
 import AiOpponentsSection from "@/features/ai-opponents/AiOpponentsSection";
 import AiStartModal from "@/features/ai-opponents/AiStartModal";
 import { useAiOpponents } from "@/features/ai-opponents/hooks";
@@ -75,6 +80,10 @@ const Lobby = () => {
   const startAccepted = useRef<(payload: ChallengeAcceptedPayload) => void>(() => {});
   const waitingRef = useRef(false);
   useEffect(() => { waitingRef.current = modalState === "waiting"; }, [modalState]);
+  // The counter-offer on screen, and whether we're accepting it right now.
+  const counterShown = useRef<string | null>(null);
+  const acceptingCounter = useRef(false);
+  useEffect(() => { counterShown.current = modalState === "counter" ? counterOffer?.challengeId ?? null : null; }, [modalState, counterOffer]);
 
   // AI players: who the player picked, and (for a rematch) the category to start straight away.
   const location = useLocation();
@@ -108,6 +117,8 @@ const Lobby = () => {
   const { mutate: acceptCounterChallenge } = useAcceptChallenge();
   const { mutate: declineCounterChallenge } = useDeclineChallenge();
   const { mutate: cancelChallenge } = useCancelChallenge();
+  const qc = useQueryClient();
+  const qcRef = useRef(qc);
 
   // Enable polling for active match ONLY when in waiting state (challenger waiting for opponent)
   const isPollingForMatch = modalState === "waiting";
@@ -118,6 +129,8 @@ const Lobby = () => {
     sessionStorage.removeItem("currentMatch");
     sessionStorage.removeItem("matchEnded");
   }, []);
+  // Leaving the lobby: its window is gone, so the incoming pop-up shows everything again.
+  useEffect(() => () => useLobbyHandles.getState().clear(), []);
 
   // Listen for challenge lifecycle socket events
   // Use refs for callbacks so we don't need to re-register on every render
@@ -187,7 +200,16 @@ const Lobby = () => {
     };
 
     const handleCounter = (payload: import("@/lib/socket/events").ChallengeCounterPayload) => {
-      if (activeChallengeIdRef.current && activeChallengeIdRef.current !== payload.challengeId) return;
+      // A counter-offer is a new challenge with its own id: it answers ours,
+      // named in originalChallengeId. Matching only on its new id dropped every one.
+      const active = activeChallengeIdRef.current;
+      if (active && active !== payload.challengeId && active !== payload.originalChallengeId) return;
+      // From here on we wait on the counter: its accept, decline and timeout.
+      activeChallengeIdRef.current = payload.challengeId;
+      useLobbyHandles.getState().add(payload.challengeId);
+      sayChallengeSeen(payload.challengeId);
+      // Our points for the first challenge came back.
+      qcRef.current.invalidateQueries({ queryKey: CHUTA_KEYS.balance });
       // Store the counter-offer's new challengeId so we can accept/decline it
       setCounterOffer({ amount: payload.newWagerAmount, opponentNickname: payload.opponentNickname, challengeId: payload.challengeId });
       setModalState("counter" as ModalState);
@@ -196,6 +218,12 @@ const Lobby = () => {
     const unsubDeclined = onChallengeDeclinedScoped(handleDeclined);
     const unsubTimeout = onChallengeTimeoutScoped(handleTimeout);
     const unsubCounter = onChallengeCounterScoped(handleCounter);
+    // Their counter-offer ran out, or they withdrew it: close its window.
+    const counterGone = ({ challengeId: id }: { challengeId: string }) => {
+      if (id === counterShown.current && !acceptingCounter.current) closeModal();
+    };
+    const unsubClosed = onChallengeClosedScoped(counterGone);
+    const unsubCancelled = onChallengeCancelledScoped(counterGone);
     const unsubSeen = onChallengeSeenScoped(({ challengeId: id }) => {
       seenIds.current.add(id);
       if (id === activeChallengeIdRef.current) setSeen(true);
@@ -238,6 +266,8 @@ const Lobby = () => {
       unsubTimeout();
       unsubCounter();
       unsubSeen();
+      unsubClosed();
+      unsubCancelled();
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -331,6 +361,7 @@ const Lobby = () => {
           if (data.success) {
             setChallengeId(data.challengeId);
             activeChallengeIdRef.current = data.challengeId;
+            useLobbyHandles.getState().add(data.challengeId);
             if (seenIds.current.has(data.challengeId)) setSeen(true);
             const early = earlyAccept.current;
             earlyAccept.current = null;
@@ -374,6 +405,15 @@ const Lobby = () => {
     activeChallengeIdRef.current = null;
     earlyAccept.current = null;
     setSeen(false);
+    useLobbyHandles.getState().clear();
+  };
+
+  // Closing "they want to change the points" is a no: say so, so their points come back now.
+  const closeStatus = () => {
+    if (modalState === "counter" && counterOffer) {
+      declineCounterChallenge(counterOffer.challengeId);
+    }
+    closeModal();
   };
 
   // Morgan clubs: yours, and everyone's on screen, in one request each.
@@ -622,7 +662,7 @@ const Lobby = () => {
           categories={selectedCategories.length > 0 ? selectedCategories : ["General knowledge"]}
           wagerAmount={wagerAmount}
           counterAmount={counterOffer?.amount}
-          onClose={closeModal}
+          onClose={closeStatus}
           onConfirm={isCreatingChallenge ? undefined : handleConfirmChallenge}
           error={challengeError}
           onCancel={handleCancelChallenge}
@@ -633,7 +673,9 @@ const Lobby = () => {
           onTimeout={() => setModalState("timeout")}
           onAcceptCounter={() => {
             if (!counterOffer) return;
+            acceptingCounter.current = true;
             acceptCounterChallenge(counterOffer.challengeId, {
+              onSettled: () => { acceptingCounter.current = false; },
               onSuccess: (res) => {
                 if (res.matchId) {
                   closeModal();

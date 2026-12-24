@@ -103,6 +103,8 @@ export interface IncomingChallengePayload {
   categoryName: string;
   wagerAmount: number;
   expiresAt: string;
+  /** A counter-offer: the challenge of ours it answers. */
+  counterOf?: string;
 }
 
 export const onIncomingChallenge = (cb: (data: IncomingChallengePayload) => void): void => {
@@ -146,7 +148,11 @@ export interface ChallengeTimeoutPayload {
 
 export interface ChallengeCounterPayload {
   challengeId: string;
+  /** Our challenge it answers (older servers leave it out). */
+  originalChallengeId?: string;
   newWagerAmount: number;
+  /** Our points, given back when they countered. */
+  refundAmount?: number;
   opponentNickname: string;
 }
 

@@ -122,7 +122,7 @@ const ChallengeStatusModal = ({
             <Terms categories={categories} points={wagerAmount} />
             <div className="lb-acts">
               <button onClick={onCancel} className="lb-btn">Back to lobby</button>
-              <button onClick={onResend} className="lb-btn main">Resend</button>
+              {onResend && <button onClick={onResend} className="lb-btn main">Resend</button>}
             </div>
           </>
         )}
@@ -133,7 +133,7 @@ const ChallengeStatusModal = ({
             <p className="sub">{player.name} declined your challenge.</p>
             <Terms categories={categories} points={wagerAmount} pointsLabel="Points returned" />
             <div className="lb-acts">
-              <button onClick={onEditTerms} className="lb-btn">Change the terms</button>
+              {onEditTerms && <button onClick={onEditTerms} className="lb-btn">Change the terms</button>}
               <button onClick={onBackToLobby} className="lb-btn main">Back to lobby</button>
             </div>
           </>

@@ -13,6 +13,8 @@ import { getToken } from "@/store/authStore";
 import { hasQuizProfile } from "@/store/quizProfileStore";
 import { CHECK_EVERY_MS, fromBoard, msLeft } from "./incoming";
 import { useClubsOf, useMyClub } from "@/features/clubs/useClubs";
+import CounterWait, { type CounterSent } from "./CounterWait";
+import { handledByLobby, useLobbyHandles } from "./lobbyHandles";
 
 /** In a real match: the challenge waits, it doesn't cover the questions. */
 const PLAYING = ["/game", "/tournament/play"];
@@ -33,6 +35,9 @@ const IncomingChallenges = () => {
   const [accepting, setAccepting] = useState(false);
   const [acceptError, setAcceptError] = useState<string | null>(null);
   const [counterError, setCounterError] = useState<string | null>(null);
+  /** Our counter-offer, waiting for their answer. */
+  const [counterSent, setCounterSent] = useState<CounterSent | null>(null);
+  const lobbyIds = useLobbyHandles((s) => s.ids);
   /** Answered, closed or over: never offered again. */
   const done = useRef(new Set<string>());
   const seen = useRef(new Set<string>());
@@ -57,6 +62,8 @@ const IncomingChallenges = () => {
   }, []);
   const offer = useCallback((c: IncomingChallengePayload) => {
     if (done.current.has(c.challengeId) || msLeft(c) <= 1000) return;
+    // An answer to our own challenge: the lobby's window shows it.
+    if (handledByLobby(useLobbyHandles.getState().ids, c)) return;
     if (!arrived.current.has(c.challengeId)) arrived.current.set(c.challengeId, Date.now());
     setCurrent((shown) => shown ?? c);
   }, []);
@@ -125,7 +132,7 @@ const IncomingChallenges = () => {
     return () => clearTimeout(timer);
   }, [current, finish]);
 
-  const showing = !!current && !PLAYING.includes(pathname) && hasQuizProfile();
+  const showing = !!current && !PLAYING.includes(pathname) && hasQuizProfile() && !handledByLobby(lobbyIds, current);
 
   // Let the challenger know it's on screen.
   useEffect(() => {
@@ -143,6 +150,7 @@ const IncomingChallenges = () => {
     return () => soundEngine.stopRing();
   }, [ringFor]);
 
+  if (counterSent) return <CounterWait sent={counterSent} onDone={() => setCounterSent(null)} />;
   if (!showing || !current) return null;
   const challenge = current;
   const me = myPlayer();
@@ -200,7 +208,18 @@ const IncomingChallenges = () => {
         counter(
           { id: challenge.challengeId, payload: { newWagerAmount: newAmount } },
           {
-            onSuccess: () => finish(challenge.challengeId),
+            onSuccess: (res) => {
+              finish(challenge.challengeId);
+              // Older servers don't say which challenge the counter is: nothing to wait on.
+              if (res?.counterOfferId) {
+                setCounterSent({
+                  counterId: res.counterOfferId,
+                  opponent: challenge.challenger,
+                  categoryName: challenge.categoryName,
+                  amount: res.newWagerAmount ?? newAmount,
+                });
+              }
+            },
             onError: (err) => setCounterError((err as Error).message ?? "Couldn't send your offer."),
           }
         );
