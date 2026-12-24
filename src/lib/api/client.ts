@@ -1,4 +1,5 @@
 import axios from "axios";
+import { goSignIn } from "@/lib/auth/signIn";
 import { getToken } from "@/store/authStore";
 
 const apiClient = axios.create({
@@ -54,8 +55,7 @@ apiClient.interceptors.response.use(
       sessionStorage.removeItem("userProfile");
       sessionStorage.removeItem("currentMatch");
       sessionStorage.removeItem("matchEnded");
-      const returnTo = encodeURIComponent(window.location.pathname + window.location.search);
-      window.location.href = `https://www.hallos.net/dashboard/games?redirect=${returnTo}`;
+      goSignIn();
       return new Promise(() => {}); // prevent further error propagation
     }
 

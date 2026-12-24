@@ -9,6 +9,8 @@ import { useQuizProfileStore } from "@/store/quizProfileStore";
 const api = vi.hoisted(() => ({ me: 48 as number | null, check: vi.fn(), register: vi.fn(), profile: vi.fn() }));
 
 vi.mock("@/lib/auth/currentUser", () => ({ getMyUserId: () => api.me }));
+const signIn = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/auth/signIn", () => ({ goSignIn: signIn }));
 vi.mock("@/lib/soundEngine", () => ({ soundEngine: { play: vi.fn(), tone: vi.fn() } }));
 vi.mock("@/lib/api/quizProfile", async (real) => ({
   ...(await real<object>()),
@@ -199,5 +201,7 @@ describe("making your player", () => {
     api.me = null;
     click(/Already have a player/);
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("You're signed out"));
+    // ...and goes to sign in on Hallos, coming back to the lobby.
+    expect(signIn).toHaveBeenCalledWith("/lobby");
   });
 });

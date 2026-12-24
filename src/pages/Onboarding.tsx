@@ -6,6 +6,7 @@ import TryAGame from "@/features/onboarding/TryAGame";
 import Welcome from "@/features/onboarding/Welcome";
 import WinnerTakesAll from "@/features/onboarding/WinnerTakesAll";
 import { useExistingPlayer } from "@/features/onboarding/useExistingPlayer";
+import { goSignIn } from "@/lib/auth/signIn";
 
 const DASHBOARD = "https://www.hallos.net/dashboard";
 const LAST = 2;
@@ -23,6 +24,7 @@ const Onboarding = () => {
   const existing = async () => {
     const result = await find();
     if (result === "found") navigate("/lobby");
+    else if (result === "signedOut") goSignIn("/lobby");
     else navigate("/profile", { state: { notice: result } });
   };
 
