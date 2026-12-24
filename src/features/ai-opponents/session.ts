@@ -1,5 +1,5 @@
 import { joinMatch } from "@/lib/socket/emitters";
-import type { AiLevel, AiMatchStart, AiOpponent, AiTurns } from "./api";
+import type { AiLevel, AiMatchStart, AiMode, AiModeId, AiOpponent, AiTurns } from "./api";
 
 /**
  * What Gameplay needs to know about an AI game, kept in the same
@@ -14,12 +14,17 @@ export interface AiMatchInfo {
   categoryName: string;
   /** Set when the game is played in turns: the player answers, then the AI. */
   turns?: AiTurns;
+  /** Set for a way to play (Speed round, the boss...): its clock and rules. */
+  mode?: AiMode;
 }
 
 export interface RematchRequest {
   opponentKey: string;
   /** Left out to let the player pick one first. */
   categoryId?: string;
+  /** Play the same way again. */
+  mode?: AiModeId;
+  modeName?: string;
 }
 
 const myId = (): number | null => {
@@ -39,9 +44,11 @@ export function enterAiMatch(start: AiMatchStart) {
   const ai: AiMatchInfo = {
     key: start.opponent.key,
     level: start.opponent.level,
-    categoryId: start.category.id,
+    // Category roulette has no one category.
+    categoryId: start.category.id ?? "",
     categoryName: start.category.name,
     turns: start.turns,
+    ...(start.mode ? { mode: start.mode } : {}),
   };
   sessionStorage.removeItem("matchEnded");
   sessionStorage.setItem(

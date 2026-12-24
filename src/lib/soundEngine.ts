@@ -19,6 +19,8 @@ class SoundEngine {
   private ringTimer: ReturnType<typeof setInterval> | null = null;
   private ringStop: ReturnType<typeof setTimeout> | null = null;
   private ringOut: GainNode | null = null;
+  /** The ringtone the player wears (Your look). Anything unknown rings the Arena bell. */
+  ringStyle = "Arena bell";
 
   private getCtx(): AudioContext {
     if (!this.ctx) {
@@ -223,7 +225,7 @@ class SoundEngine {
       // Not allowed to play yet: skip, so rounds don't pile up for later.
       if (!ctx || !master || ctx.state !== "running") return;
       const t = ctx.currentTime + 0.03;
-      [0, 0.2, 0.6, 0.8].forEach((d, i) => this.strike(master!, t + d, i % 2 ? 1318.5 : 987.8));
+      this.ringRound(master!, t, this.ringStyle);
     };
     round();
     this.ringTimer = setInterval(round, 2400);
@@ -247,6 +249,29 @@ class SoundEngine {
     if (wasRinging) {
       try { navigator.vibrate?.(0); } catch { /* no buzz here */ }
     }
+  }
+
+  /** One round of a ringtone. The Arena bell is the default and stays exactly as it was. */
+  private ringRound(out: GainNode, t: number, style: string): void {
+    if (style === "Rising call") [784, 988, 1175, 1568].forEach((hz, i) => this.strike(out, t + i * 0.16, hz));
+    else if (style === "Pulse alarm") [0, 0.14, 0.28, 0.7, 0.84, 0.98].forEach((d) => this.strike(out, t + d, 1046.5));
+    else if (style === "Royal fanfare") ([[0, 784], [0.15, 784], [0.3, 1046.5], [0.72, 1318.5], [0.9, 1568]] as const).forEach(([d, hz]) => this.strike(out, t + d, hz));
+    else [0, 0.2, 0.6, 0.8].forEach((d, i) => this.strike(out, t + d, i % 2 ? 1318.5 : 987.8));
+  }
+
+  /** Plays one round of a ringtone, to hear it before wearing it. */
+  previewRing(style: string): void {
+    if (this.muted || this.ringTimer !== null) return;
+    try {
+      const ctx = this.getCtx();
+      ctx.resume().catch(() => {});
+      if (ctx.state !== "running") return;
+      const out = ctx.createGain();
+      out.gain.value = 0.7;
+      out.connect(ctx.destination);
+      this.ringRound(out, ctx.currentTime + 0.03, style);
+      setTimeout(() => { try { out.disconnect(); } catch { /* gone */ } }, 2600);
+    } catch { /* no sound here */ }
   }
 
   /** One bell strike with its overtones: quick start, natural fade. */

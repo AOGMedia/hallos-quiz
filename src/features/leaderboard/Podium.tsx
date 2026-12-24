@@ -1,4 +1,6 @@
 import Face from "@/features/face-off/Face";
+import { Crest } from "@/features/clubs/art";
+import "@/features/clubs/clubs.css";
 import { formatPoints, type BoardRow } from "./rows";
 
 /** The top three as big portraits: second, first (taller), third. */
@@ -10,10 +12,10 @@ const Podium = ({ rows }: { rows: BoardRow[] }) => {
       {steps.map(([row, place]) =>
         row ? (
           <article key={place} className={`lbd-step ${place === 1 ? "first" : ""}`}>
-            <div className="pic"><Face name={row.name} avatar={row.avatar} side="you" /></div>
+            <div className="pic" data-club={row.club ?? undefined}><Face name={row.name} avatar={row.avatar} side="you" /><Crest club={row.club} at="pod" /></div>
             <span className="rk lb-num" aria-label={`Number ${place}`}>{place}</span>
             <div className="who">
-              <h3 className="lb-cut">{row.name}</h3>
+              <h3 className="lb-cut cl-name" data-club={row.club ?? undefined}>{row.name}</h3>
               <p className="mp lb-num">{formatPoints(row.points)}<small>MP</small></p>
               <p className="sub">{row.note}, {row.third} win rate</p>
             </div>

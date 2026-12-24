@@ -10,6 +10,8 @@ export interface StoredMatch {
   questions?: MatchQuestion[];
   challengerId?: number;
   ai?: AiMatchInfo;
+  /** A type of game between people (Speed round...): its clock and rules. */
+  mode?: import("@/features/ai-opponents/api").AiMode;
   finalScores?: FinalScores;
   /** Set for a tournament's knockout match. */
   tournamentId?: string;

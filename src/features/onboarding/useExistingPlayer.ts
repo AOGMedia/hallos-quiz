@@ -8,7 +8,7 @@ export type Notice = "none" | "signedOut" | "failed";
 
 export const NOTICES: Record<Notice, string> = {
   none: "You don't have a player yet. Pick a nickname and a picture to start.",
-  signedOut: "You're signed out. Please sign in on Hallos again to continue.",
+  signedOut: "You're signed out. Taking you to Hallos to sign in.",
   failed: "We couldn't look for your player just now. Please try again.",
 };
 

@@ -1,7 +1,10 @@
 import { useState, useEffect } from "react";
 import { Loader2 } from "lucide-react";
 import ChallengeSheet from "@/features/lobby/ChallengeSheet";
+import type { ClubId } from "@/features/clubs/model";
 import Terms from "@/features/lobby/Terms";
+import TypeBadge from "@/features/game-types/TypeBadge";
+import { TYPES } from "@/features/game-types/model";
 
 interface IncomingChallengeModalProps {
   challenger: {
@@ -14,6 +17,8 @@ interface IncomingChallengeModalProps {
   };
   categories: string[];
   wagerAmount: number;
+  /** A special type of game. Those are free for now, so there are no points to change. */
+  gameType?: import("@/features/game-types/model").TypeId | null;
   expiresInSeconds?: number;
   onAccept: () => void;
   onDecline: () => void;
@@ -22,6 +27,9 @@ interface IncomingChallengeModalProps {
   counterError?: string | null;
   acceptError?: string | null;
   isAccepting?: boolean;
+  /** Morgan clubs, shown on the two pictures. */
+  myClub?: ClubId | null;
+  challengerClub?: ClubId | null;
 }
 
 const COUNTER_PRESETS = [50, 100, 200, 500];
@@ -31,6 +39,7 @@ const IncomingChallengeModal = ({
   me,
   categories,
   wagerAmount,
+  gameType,
   expiresInSeconds = 59,
   onAccept,
   onDecline,
@@ -39,6 +48,8 @@ const IncomingChallengeModal = ({
   counterError: externalCounterError,
   acceptError,
   isAccepting = false,
+  myClub,
+  challengerClub,
 }: IncomingChallengeModalProps) => {
   const [timeLeft, setTimeLeft] = useState(expiresInSeconds);
   const [showCounter, setShowCounter] = useState(false);
@@ -67,14 +78,14 @@ const IncomingChallengeModal = ({
   };
 
   return (
-    <ChallengeSheet label={`${challenger.name} challenged you`} me={me} opponent={challenger} onClose={onClose}>
+    <ChallengeSheet label={`${challenger.name} challenged you`} me={me} opponent={challenger} meClub={myClub} opponentClub={challengerClub} onClose={onClose} badge={gameType ? <TypeBadge type={gameType} /> : undefined}>
       <div className="mid">
         <h2>{challenger.name} challenged you</h2>
         <div className="lb-clock" role="timer" aria-label={`${timeLeft} seconds to answer`}>
           <div><i style={{ transform: `scaleX(${Math.min(1, Math.max(0, timeLeft - 1) / 59)})` }} /></div>
           <b>{timeLeft}</b>
         </div>
-        <Terms categories={categories} points={wagerAmount} />
+        <Terms categories={categories} points={wagerAmount} gameType={gameType ? TYPES[gameType].name : null} />
       </div>
 
       {showCounter ? (
@@ -123,7 +134,7 @@ const IncomingChallengeModal = ({
           </button>
           <div className="lb-acts">
             <button onClick={onDecline} disabled={isAccepting} className="lb-btn">Decline</button>
-            <button onClick={() => setShowCounter(true)} disabled={isAccepting} className="lb-btn">Change points</button>
+            {!gameType && <button onClick={() => setShowCounter(true)} disabled={isAccepting} className="lb-btn">Change points</button>}
           </div>
         </>
       )}

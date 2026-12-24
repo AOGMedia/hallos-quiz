@@ -17,6 +17,9 @@ interface Player {
 }
 
 interface ChallengeStatusModalProps {
+  /** Morgan clubs, shown on the two pictures. */
+  meClub?: import("@/features/clubs/model").ClubId | null;
+  opponentClub?: import("@/features/clubs/model").ClubId | null;
   type: ChallengeModalType;
   player: Player;
   challenger?: Player;
@@ -35,6 +38,8 @@ interface ChallengeStatusModalProps {
   onTimeout?: () => void;
   /** The other player has the challenge on their screen. */
   seen?: boolean;
+  /** A type of game, such as "Speed round". Left out for a normal game. */
+  gameType?: string | null;
 }
 
 const ChallengeStatusModal = ({
@@ -55,6 +60,9 @@ const ChallengeStatusModal = ({
   onDeclineCounter,
   onTimeout,
   seen = false,
+  gameType,
+  meClub,
+  opponentClub,
 }: ChallengeStatusModalProps) => {
   const [countdown, setCountdown] = useState(59);
   const lastType = useRef(type);
@@ -82,13 +90,13 @@ const ChallengeStatusModal = ({
   const oops = error && <p className="lb-oops mb-4" role="alert"><AlertCircle className="w-4 h-4" /> {error}</p>;
 
   return (
-    <ChallengeSheet label="Your challenge" me={challenger} opponent={player} onClose={closable ? onClose : undefined}>
+    <ChallengeSheet label="Your challenge" me={challenger} opponent={player} meClub={meClub} opponentClub={opponentClub} onClose={closable ? onClose : undefined}>
       <div className="mid">
         {type === "confirm" && (
           <>
             <h2>Ready to challenge {player.name}?</h2>
             {wagerAmount > 0 && <p className="sub">Your points are held until the game ends. The winner takes all.</p>}
-            <Terms categories={categories} points={wagerAmount} />
+            <Terms categories={categories} points={wagerAmount} gameType={gameType} />
             {oops}
             <div className="lb-acts">
               <button onClick={onCancel} className="lb-btn">Not now</button>
@@ -105,7 +113,7 @@ const ChallengeStatusModal = ({
               <div><i style={{ transform: `scaleX(${Math.max(0, countdown - 1) / 59})` }} /></div>
               <b>{countdown}</b>
             </div>
-            <Terms categories={categories} points={wagerAmount} />
+            <Terms categories={categories} points={wagerAmount} gameType={gameType} />
             <button onClick={onCancel} className="lb-btn lb-full">Cancel challenge</button>
           </>
         )}
@@ -114,10 +122,10 @@ const ChallengeStatusModal = ({
           <>
             <h2>Time's up</h2>
             <p className="sub">{player.name} didn't answer in time.</p>
-            <Terms categories={categories} points={wagerAmount} />
+            <Terms categories={categories} points={wagerAmount} gameType={gameType} />
             <div className="lb-acts">
               <button onClick={onCancel} className="lb-btn">Back to lobby</button>
-              <button onClick={onResend} className="lb-btn main">Resend</button>
+              {onResend && <button onClick={onResend} className="lb-btn main">Resend</button>}
             </div>
           </>
         )}
@@ -126,9 +134,9 @@ const ChallengeStatusModal = ({
           <>
             <h2>Not this time</h2>
             <p className="sub">{player.name} declined your challenge.</p>
-            <Terms categories={categories} points={wagerAmount} pointsLabel="Points returned" />
+            <Terms categories={categories} points={wagerAmount} gameType={gameType} pointsLabel="Points returned" />
             <div className="lb-acts">
-              <button onClick={onEditTerms} className="lb-btn">Change the terms</button>
+              {onEditTerms && <button onClick={onEditTerms} className="lb-btn">Change the terms</button>}
               <button onClick={onBackToLobby} className="lb-btn main">Back to lobby</button>
             </div>
           </>

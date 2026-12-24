@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -29,7 +30,8 @@ beforeEach(() => {
   q.tour = { data: { rankings: [] }, isLoading: false, isError: false, refetch: vi.fn() };
 });
 
-const page = () => render(<MemoryRouter><Leaderboard /></MemoryRouter>);
+vi.mock("@/lib/api/clubs", () => ({ getMyClub: vi.fn().mockRejectedValue(new Error("off")), getClubsOf: vi.fn().mockResolvedValue({}) }));
+const page = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><Leaderboard /></MemoryRouter></QueryClientProvider>);
 const rows = () => screen.getAllByRole("row").slice(1);
 
 describe("the leaderboard", () => {

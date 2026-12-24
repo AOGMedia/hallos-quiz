@@ -1,4 +1,5 @@
 import type { GlobalRankingEntry, LobbyRankingEntry, TournamentRankingEntry } from "@/lib/api/leaderboard";
+import type { ClubId } from "@/features/clubs/model";
 
 /** The three lists, as the tabs call them. */
 export type BoardTab = "overall" | "matches" | "tournaments";
@@ -28,6 +29,8 @@ export interface BoardRow {
   third: string;
   /** Under the name. */
   note: string;
+  /** Their Morgan club, filled in by the page. */
+  club?: ClubId | null;
 }
 
 const nameOf = (e: { nickname?: string; username?: string }) => e.nickname || e.username || "Player";

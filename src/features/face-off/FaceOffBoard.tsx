@@ -6,14 +6,23 @@ import { Beams, type Player } from "./Face";
 import PlayerSide from "./PlayerSide";
 import { commentary, formatSeconds } from "./rounds";
 import { buzz, sounds } from "./sounds";
+import { MiniBoard } from "@/features/climb/art";
+import "@/features/climb/climb4.css";
+import "@/features/climb/play/play.css";
 import type { useFaceOff } from "./useFaceOff";
+import TypeLayer from "@/features/game-types/TypeLayer";
+import { isType } from "@/features/game-types/model";
 
 interface FaceOffBoardProps {
+  /** The game board you wear (Your look). Decoration only; only you see it. */
+  board?: string | null;
   game: ReturnType<typeof useFaceOff>;
   me: Player;
   them: Player;
   isAI: boolean;
   onForfeit: () => void;
+  /** Quick reactions: left out where they aren't on (an older server, tournaments). */
+  reactions?: { words: string[]; mine: string | null; theirs: string | null; send: (word: string) => void; cooling: boolean };
 }
 
 /** "+8" travelling from the right answer to the score it adds to. */
@@ -39,8 +48,9 @@ function fly(points: number | undefined, to: HTMLElement | null) {
   ).onfinish = () => el.remove();
 }
 
-const FaceOffBoard = ({ game, me, them, isAI, onForfeit }: FaceOffBoardProps) => {
-  const { question, questions, index, total, log, round, answered, revealed, locked, theirTurn, timeLeft, answer, inTurns } = game;
+const FaceOffBoard = ({ game, me, them, isAI, onForfeit, board, reactions }: FaceOffBoardProps) => {
+  const { question, questions, index, total, log, round, answered, revealed, locked, theirTurn, timeLeft, answer, inTurns, mode, clock } = game;
+  const sudden = mode?.id === "sudden";
   const [muted, setMuted] = useState(soundEngine.muted);
   const myNum = useRef<HTMLSpanElement>(null);
   const theirNum = useRef<HTMLSpanElement>(null);
@@ -76,6 +86,10 @@ const FaceOffBoard = ({ game, me, them, isAI, onForfeit }: FaceOffBoardProps) =>
   }, [options]);
 
   useEffect(() => {
+    if (game.saveFailed) buzz([30, 60, 30]);
+  }, [game.saveFailed]);
+
+  useEffect(() => {
     if (hot && timeLeft > 0) sounds.tick();
   }, [hot, timeLeft]);
 
@@ -100,11 +114,18 @@ const FaceOffBoard = ({ game, me, them, isAI, onForfeit }: FaceOffBoardProps) =>
   const faster = typeof mySecs === "number" && typeof theirSecs === "number" ? Math.sign(theirSecs - mySecs) : 0;
 
   return (
-    <div className="fo">
+    <div className="fo" data-type={isType(mode?.id) ? mode.id : undefined}>
       <Beams />
-      {game.offline && <div className="fo-offline" role="status">Reconnecting. Your answers are saved.</div>}
+      {game.offline ? (
+        <div className="fo-offline" role="status">Reconnecting. Your answers are saved.</div>
+      ) : game.saveFailed ? (
+        <div className="fo-offline" role="alert">
+          {game.saveFailed === "stuck" ? "Your answers aren't going through. Check your connection, then pick again." : "Your answer didn't go through. Pick again."}
+        </div>
+      ) : null}
       <main className="fo-play">
-        <PlayerSide ref={myNum} side="you" {...me} score={game.myScore} waiting={theirTurn} result={flash(mine?.correct)} />
+        {board && board !== "Classic" && <div className="cx-board" aria-hidden="true"><MiniBoard name={board} shade={0.62} /></div>}
+        <PlayerSide ref={myNum} side="you" {...me} score={game.myScore} waiting={theirTurn} result={flash(mine?.correct)} say={reactions?.mine} />
         <PlayerSide
           ref={theirNum}
           side="opp"
@@ -113,6 +134,7 @@ const FaceOffBoard = ({ game, me, them, isAI, onForfeit }: FaceOffBoardProps) =>
           score={game.theirScore}
           waiting={inTurns && !theirTurn && !answered}
           result={inTurns ? flash(theirs?.correct) : undefined}
+          say={reactions?.theirs}
         />
 
         <div className="fo-mid">
@@ -129,10 +151,15 @@ const FaceOffBoard = ({ game, me, them, isAI, onForfeit }: FaceOffBoardProps) =>
             })}
           </ol>
 
+          {isType(mode?.id) && <TypeLayer type={mode.id} game={game} theirName={them.name} />}
           <div className="fo-q">
             <div className="fo-meta">
-              <span>Question {index + 1} of {total}</span>
-              {question.difficulty && <span className="capitalize">{question.difficulty}</span>}
+              <span>
+                {mode && <span className="cx-mode-tag">{mode.id === "ladder" && mode.step ? `Ladder ${mode.step} of ${mode.of}` : mode.name}</span>}
+                {/* Sudden death goes on until someone misses, so there's no "of". */}
+                {sudden ? `Question ${index + 1}` : `Question ${index + 1} of ${total}`}
+              </span>
+              {question.category ? <span>{question.category}</span> : question.difficulty && <span className="capitalize">{question.difficulty}</span>}
             </div>
             <h1 className={question.questionText.length > 90 ? "long" : ""}>{question.questionText}</h1>
           </div>
@@ -148,7 +175,11 @@ const FaceOffBoard = ({ game, me, them, isAI, onForfeit }: FaceOffBoardProps) =>
           ) : (
             <div className={`fo-clock ${hot ? "hot" : ""}`} role="timer" aria-label={`${timeLeft} seconds left`}>
               <div>
-                <i key={`${question.id}-${locked}`} className={locked ? "" : "run"} style={{ animationPlayState: answered ? "paused" : "running" }} />
+                <i
+                  key={`${question.id}-${locked}`}
+                  className={locked ? "" : "run"}
+                  style={{ animationPlayState: answered ? "paused" : "running", ...(clock !== 10 ? { animationDuration: `${clock}s` } : {}) }}
+                />
               </div>
               <b className="fo-num">{timeLeft}</b>
             </div>
@@ -178,6 +209,14 @@ const FaceOffBoard = ({ game, me, them, isAI, onForfeit }: FaceOffBoardProps) =>
               revealed && !inTurns && !theirs && <b className="opp"><span className="fo-name">{them.name} is still choosing</span></b>
             )}
           </div>
+
+          {reactions && reactions.words.length > 0 && (
+            <div className="fo-reacts" role="group" aria-label="Quick reactions">
+              {reactions.words.map((w) => (
+                <button key={w} type="button" disabled={reactions.cooling} onClick={() => reactions.send(w)}>{w}</button>
+              ))}
+            </div>
+          )}
 
           <div className="fo-foot">
             <button

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getAiOpponents, getAiSummary, startAiMatch, toAiError, type AiError, type AiMatchStart, type AiSummary } from "./api";
+import { getAiOpponents, getAiSummary, startAiMatch, toAiError, type AiError, type AiMatchStart, type AiModeId, type AiSummary } from "./api";
 
 const OPPONENTS_KEY = ["quiz", "ai", "opponents"] as const;
 
@@ -19,16 +19,20 @@ export function useAiOpponents() {
 
 export function useStartAiMatch() {
   const qc = useQueryClient();
-  return useMutation<AiMatchStart, AiError, { opponentKey: string; categoryId: string }>({
-    mutationFn: async ({ opponentKey, categoryId }) => {
+  return useMutation<AiMatchStart, AiError, { opponentKey: string; categoryId: string | null; mode?: AiModeId }>({
+    mutationFn: async ({ opponentKey, categoryId, mode }) => {
       try {
-        return await startAiMatch(opponentKey, categoryId);
+        return await startAiMatch(opponentKey, categoryId, mode);
       } catch (err) {
         throw toAiError(err);
       }
     },
     // The hourly allowance changed either way.
-    onSettled: () => qc.invalidateQueries({ queryKey: OPPONENTS_KEY }),
+    onSettled: (_game, _error, vars) => {
+      qc.invalidateQueries({ queryKey: OPPONENTS_KEY });
+      // The boss's tries left changed.
+      if (vars?.mode) qc.invalidateQueries({ queryKey: ["climb", "me"] });
+    },
   });
 }
 

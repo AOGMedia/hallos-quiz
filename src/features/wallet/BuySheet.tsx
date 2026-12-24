@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import Sheet from "@/features/shared/Sheet";
 import { sounds } from "@/features/face-off/sounds";
@@ -7,13 +7,30 @@ import { formatMP, toAmount } from "@/lib/helpers/formatMP";
 import { CP_TO_NGN, MIN_BUY, PACKS } from "@/data/walletData";
 import { costInNaira, formatCash } from "./money";
 import DoneSheet from "./DoneSheet";
+import ClubAim, { aimOf, amountFor, clubReached } from "@/features/clubs/ClubAim";
+import { clubById, type ClubId } from "@/features/clubs/model";
+import { useMyClub, useRefreshMyClub } from "@/features/clubs/useClubs";
 
 const TOP_UP_URL = "https://www.hallos.net/dashboard/wallet";
 
-/** Buy Morgan Points from the Hallos naira wallet. */
-const BuySheet = ({ balance, onClose }: { balance: number; onClose: () => void }) => {
+/** Buy Morgan Points from the Hallos naira wallet. `aim` opens it on the amount that reaches a club. */
+const BuySheet = ({ balance, aim, onClose }: { balance: number; aim?: ClubId | null; onClose: () => void }) => {
   const [pack, setPack] = useState<number | null>(PACKS[1]);
   const [typed, setTyped] = useState("");
+  const { data: club } = useMyClub();
+  const refreshClub = useRefreshMyClub();
+
+  // Opened to reach a club: start on exactly that amount, once, when the club is known.
+  const aimed = useRef(false);
+  useEffect(() => {
+    // undefined: opened normally. null: reach whichever club is next (or the one being kept).
+    if (aim === undefined || aimed.current || !club) return;
+    const id = aimOf(club, aim);
+    if (!id) return;
+    aimed.current = true;
+    setPack(null);
+    setTyped(String(amountFor(club, id)));
+  }, [aim, club]);
   const { mutate: buy, isPending, data: bought, error, reset } = usePurchaseChuta();
   const { ngn, usd } = useHallosBalances();
   const qc = useQueryClient();
@@ -48,14 +65,17 @@ const BuySheet = ({ balance, onClose }: { balance: number; onClose: () => void }
       onSuccess: () => {
         sounds.win();
         qc.invalidateQueries({ queryKey: ["hallos", "balance"] });
+        refreshClub();
       },
     });
   };
 
   if (bought) {
+    const joined = clubReached(club, toAmount(bought.newBalance));
     return (
       <DoneSheet title={`+${formatMP(bought.chutaAmount)} MP`} onClose={onClose}>
-        You now have {formatMP(bought.newBalance)} MP. Time to challenge someone.
+        You now have {formatMP(bought.newBalance)} MP.{" "}
+        {joined ? `You're in the ${clubById(joined).name} club. Your new look is on your picture.` : "Time to challenge someone."}
       </DoneSheet>
     );
   }
@@ -68,6 +88,12 @@ const BuySheet = ({ balance, onClose }: { balance: number; onClose: () => void }
       onClose={onClose}
     >
       <form onSubmit={pay}>
+        <ClubAim
+          wanted={aim}
+          picked={mp}
+          disabled={isPending}
+          onPick={(n) => { setPack(null); setTyped(String(n)); reset(); sounds.hop(); }}
+        />
         <div className="wal-packs" role="group" aria-label="How much to buy">
           {PACKS.map((n) => (
             <button type="button" key={n} aria-pressed={pack === n} disabled={isPending} onClick={() => pick(n)}>
@@ -102,7 +128,7 @@ const BuySheet = ({ balance, onClose }: { balance: number; onClose: () => void }
             ? `The least you can buy is ${MIN_BUY} MP`
             : short > 0
             ? `You are ${formatCash(short, "NGN")} short. Top up your Hallos wallet first`
-            : `You will have ${formatMP(balance + mp)} MP`}
+            : `You will have ${formatMP(balance + mp)} MP${clubReached(club, balance + mp) ? `, and join ${clubById(clubReached(club, balance + mp)!).name}` : ""}`}
         </p>
 
         <div className="wal-from">

@@ -8,6 +8,7 @@ import PictureBrowser from "@/features/identity/PictureBrowser";
 import { useNicknameCheck, useRegisterQuiz } from "@/hooks/useQuizProfile";
 import { DICEBEAR_STYLES } from "@/lib/api/quizProfile";
 import { NOTICES, useExistingPlayer, type Notice } from "./useExistingPlayer";
+import { goSignIn } from "@/lib/auth/signIn";
 
 export interface NewPlayer {
   name: string;
@@ -72,6 +73,8 @@ const MakePlayer = ({ notice, onMade, onFound }: MakePlayerProps) => {
     const result = await find();
     if (result === "found") onFound();
     else setProblem(NOTICES[result]);
+    // Nothing to do here when signed out: go and sign in, then come back to the lobby.
+    if (result === "signedOut") goSignIn("/lobby");
   };
 
   const save = (e: React.FormEvent) => {

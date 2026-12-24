@@ -1,0 +1,95 @@
+/* Special types of game (ways to play): the picker, the badge, the intro card
+   and the strip on the game screen. Brand colours only; every movement is
+   transform/opacity, and each one says something (picked, drawn, made it, out). */
+.gt-pick, .gt-badge, .gt-intro, .gt-strip, .gt-ko {
+  --gt: #7c3aed; --gt-ink: #fff;
+  --gt-head: Outfit, Inter, system-ui, sans-serif;
+}
+[data-type="roulette"] { --gt: #ffc53d; --gt-ink: #1c1402; }
+[data-type="speed"] { --gt: #ff8c42; --gt-ink: #1c0d02; }
+[data-type="sudden"] { --gt: #e5484d; --gt-ink: #fff; }
+
+/* ---------- Picker ---------- */
+/* All four always in view, on every screen: no hidden choices. */
+.gt-pick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 4px -4px 0; padding: 4px 0 2px; }
+.gt-tile { position: relative; display: grid; grid-template-rows: 64px auto auto; justify-items: center; align-content: start; gap: 4px; min-height: 112px; padding: 6px 2px 14px; text-align: center; color: #fff; background: none; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.gt-tile .gt-art { position: relative; display: grid; place-items: center; width: 64px; height: 64px; transition: transform .18s, opacity .18s; opacity: .72; transform: scale(.9); }
+.gt-tile b { max-width: 100%; font: 700 14px/1.15 var(--gt-head); text-wrap: balance; }
+.gt-tile small { max-width: 100%; font-size: 12px; line-height: 1.25; color: #a9b4dc; text-wrap: balance; }
+/* The underline is the "picked" mark: it grows from the middle. */
+.gt-tile::after { content: ""; position: absolute; left: 18%; right: 18%; bottom: 2px; height: 4px; background: var(--gt); transform: skewX(-20deg) scaleX(0); transition: transform .22s cubic-bezier(.3, 1.4, .5, 1); }
+.gt-tile[aria-checked="true"]::after { transform: skewX(-20deg) scaleX(1); }
+.gt-tile[aria-checked="true"] .gt-art { opacity: 1; transform: none; animation: gt-hop .32s cubic-bezier(.3, 1.6, .5, 1); }
+.gt-tile[aria-checked="true"] small { color: #fff; }
+.gt-tile.off { cursor: default; }
+.gt-tile.off .gt-art { opacity: .5; }
+.gt-tile.off b, .gt-tile.off small { color: #6c78a8; }
+.gt-lock { position: absolute; right: 2px; bottom: 4px; display: grid; place-items: center; width: 22px; height: 22px; background: #ffc53d; clip-path: polygon(18% 0, 100% 0, 82% 100%, 0 100%); }
+@media (hover: hover) { .gt-tile:not(.off):not([aria-checked="true"]):hover .gt-art { opacity: 1; transform: scale(.96); } }
+.gt-tile:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.gt-rules { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 0; padding: 0; list-style: none; color: #c9d1f2; font-size: 14px; }
+.gt-rules li { position: relative; padding-left: 12px; animation: gt-deal .26s cubic-bezier(.2, .8, .3, 1) both; }
+.gt-rules li:nth-child(2) { animation-delay: .05s; }
+.gt-rules li:nth-child(3) { animation-delay: .1s; }
+.gt-rules li::before { content: ""; position: absolute; left: 0; top: .55em; width: 5px; height: 5px; background: var(--gt, #7c3aed); transform: skewX(-14deg); }
+
+/* ---------- Badge between the two faces ---------- */
+.lb-badge:has(> .gt-badge) { position: absolute; z-index: 2; left: 50%; top: 14px; padding: 0; background: none; transform: translateX(-50%); }
+.gt-badge { display: inline-flex; align-items: center; gap: 7px; padding: 6px 14px 6px 8px; background: var(--gt); color: var(--gt-ink); font: 800 16px/1 var(--gt-head); white-space: nowrap; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); box-shadow: 0 0 0 3px #0a1230; animation: gt-stamp .34s cubic-bezier(.2, 1.3, .4, 1); }
+.gt-badge svg { flex: none; }
+
+/* ---------- Intro card, over the 3, 2, 1 ---------- */
+.gt-intro { position: fixed; z-index: 21; left: 50%; bottom: max(28px, env(safe-area-inset-bottom)); width: min(460px, calc(100% - 32px)); display: flex; align-items: center; gap: 14px; padding: 14px 18px 14px 14px; background: #0a1230; color: #fff; border-left: 6px solid var(--gt); transform: translateX(-50%); animation: gt-rise .42s .15s cubic-bezier(.2, .9, .3, 1) both; }
+.gt-intro-mark { flex: none; display: grid; place-items: center; width: 72px; height: 72px; background: var(--gt); clip-path: polygon(12% 0, 100% 0, 88% 100%, 0 100%); animation: gt-stamp .4s .35s cubic-bezier(.2, 1.3, .4, 1) both; }
+.gt-intro-txt b { display: block; font: 800 24px/1.1 var(--gt-head); }
+.gt-intro-txt ul { margin: 6px 0 0; padding: 0; list-style: none; font-size: 14px; color: #c9d1f2; }
+.gt-intro-txt li { animation: gt-deal .3s cubic-bezier(.2, .8, .3, 1) both; }
+
+/* ---------- Strip above the question ---------- */
+.gt-strip { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 32px; margin-bottom: 8px; font-size: 14px; }
+.gt-strip-name { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 7px; background: var(--gt); color: var(--gt-ink); font: 800 13px/1 var(--gt-head); clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); white-space: nowrap; }
+
+/* Roulette: the reel rolls two categories past, then lands on this one. */
+.gt-reel { position: relative; height: 26px; overflow: hidden; min-width: 0; }
+.gt-reel-in { display: flex; flex-direction: column; animation: gt-roll .56s cubic-bezier(.25, .9, .3, 1.15) both; }
+.gt-reel-in > * { height: 26px; line-height: 26px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #6c78a8; font-weight: 600; }
+.gt-reel-in b { color: #ffc53d; font: 800 17px/26px var(--gt-head); }
+
+/* Speed: the double-points window drains with the first 3 seconds. */
+.gt-bonus { position: relative; overflow: hidden; padding: 5px 12px; color: #a9b4dc; background: #1a2654; font-weight: 600; white-space: nowrap; clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); }
+.gt-bonus.open { color: #1c0d02; background: #ff8c42; }
+.gt-bonus.open::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #1c0d02; transform-origin: 0 0; animation: gt-drain 3s linear forwards; }
+.gt-bonus.made { color: #1c1402; background: #ffc53d; }
+.gt-bonus.made b { display: inline-block; font: 800 15px/1 var(--gt-head); animation: gt-stamp .36s cubic-bezier(.2, 1.4, .4, 1); }
+.fo[data-type="roulette"] .fo-clock i { background: #ffc53d; }
+.fo[data-type="speed"] .fo-clock div { position: relative; }
+.fo[data-type="speed"] .fo-clock i { background: #ff8c42; }
+/* Where the 3 seconds end: a gold notch on the clock (40% left of 5 s). */
+.fo[data-type="speed"] .fo-clock div::after { content: ""; position: absolute; top: 0; bottom: 0; left: 40%; width: 3px; background: #ffc53d; }
+
+/* Sudden death: lasted count, heartbeat in the last seconds, the knock-out stamp. */
+.gt-standing { color: #c9d1f2; font-weight: 600; white-space: nowrap; }
+.gt-standing b { display: inline-block; min-width: 1.2em; margin-left: 4px; color: #fff; font: 800 20px/1 var(--gt-head); text-align: center; animation: gt-hop .34s cubic-bezier(.3, 1.6, .5, 1); }
+.fo[data-type="sudden"] .fo-clock.hot div { animation: gt-heart .5s ease-in-out infinite alternate; }
+.gt-ko { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; pointer-events: none; animation: gt-dim .9s ease-out both; }
+.gt-ko span { padding: 14px 34px 16px; background: #e5484d; color: #fff; font: 800 clamp(30px, 9vw, 52px)/1 var(--gt-head); text-transform: uppercase; letter-spacing: .02em; clip-path: polygon(16px 0, 100% 0, calc(100% - 16px) 100%, 0 100%); box-shadow: 0 0 0 4px #0a1230; animation: gt-slam .42s cubic-bezier(.2, 1.2, .35, 1) both; }
+
+/* The type's own tag replaces the small mode tag; roulette's reel replaces the category text. */
+.fo[data-type] .cx-mode-tag { display: none; }
+.fo[data-type="roulette"] .fo-meta > span:last-child { visibility: hidden; }
+
+@keyframes gt-hop { 0% { transform: scale(.86); } 55% { transform: scale(1.12); } 100% { transform: none; } }
+@keyframes gt-stamp { from { transform: scale(1.7); opacity: 0; } }
+@keyframes gt-deal { from { transform: translateY(8px); opacity: 0; } }
+@keyframes gt-rise { from { transform: translate(-50%, 40px); opacity: 0; } }
+@keyframes gt-roll { from { transform: translateY(0); } to { transform: translateY(var(--to, 0px)); } }
+@keyframes gt-drain { to { transform: scaleX(0); } }
+@keyframes gt-heart { to { transform: scaleY(1.9); } }
+@keyframes gt-dim { 0% { background: rgba(229, 72, 77, .35); } 100% { background: rgba(8, 14, 36, .2); } }
+@keyframes gt-slam { 0% { transform: scale(2.4) rotate(-6deg); opacity: 0; } 70% { transform: scale(.96) rotate(-3deg); opacity: 1; } 100% { transform: rotate(-3deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .gt-pick *, .gt-badge, .gt-intro, .gt-intro *, .gt-strip *, .gt-ko, .gt-ko *, .gt-rules li { animation: none !important; transition: none !important; }
+  .gt-reel-in { transform: translateY(var(--to, 0px)); }
+  .fo[data-type="sudden"] .fo-clock.hot div { animation: none; }
+}

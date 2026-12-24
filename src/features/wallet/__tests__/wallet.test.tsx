@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import ChutaWallet from "@/pages/ChutaWallet";
 import { useChutaWalletStore } from "@/store/chutaWalletStore";
@@ -10,6 +11,8 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/api/chutaWallet", () => api);
 vi.mock("@/features/face-off/sounds", () => ({ sounds: { hop: vi.fn(), win: vi.fn() } }));
+// Clubs load on their own; these tests are about money, so nobody is in one.
+vi.mock("@/lib/api/clubs", () => ({ getMyClub: vi.fn().mockRejectedValue(new Error("off")), getClubsOf: vi.fn().mockResolvedValue({}) }));
 
 // Money comes back from the server as text ("357.00").
 const tx = (id: string, type: string, amount: string, balanceAfter: string) =>
@@ -22,7 +25,7 @@ const setup = async ({ balance = 1300, naira = 12400 } = {}) => {
   api.fetchChutaBalance.mockResolvedValue({ success: true, balance });
   api.getWalletBalance.mockImplementation(async (c: string) => ({ success: true, balance: { availableBalance: (c === "NGN" ? naira : 0).toFixed(2) } }));
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ChutaWallet /></QueryClientProvider>
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><ChutaWallet /></MemoryRouter></QueryClientProvider>
   );
   await screen.findByText(`Worth ₦${(balance * 14).toLocaleString("en")}`);
 };

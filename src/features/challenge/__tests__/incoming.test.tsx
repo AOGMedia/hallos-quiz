@@ -12,6 +12,7 @@ const api = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/auth/currentUser", () => ({ getMyUserId: () => 7 }));
+vi.mock("@/lib/api/clubs", () => ({ getMyClub: vi.fn().mockRejectedValue(new Error("off")), getClubsOf: vi.fn().mockResolvedValue({}) }));
 vi.mock("@/store/authStore", () => ({ getToken: () => "t" }));
 vi.mock("@/store/quizProfileStore", async (real) => ({ ...(await real<object>()), hasQuizProfile: () => true }));
 vi.mock("@/lib/soundEngine", () => ({ soundEngine: { play: vi.fn(), tone: vi.fn(), startBellLoop: vi.fn(), stopBellLoop: vi.fn(), startRing: api.ring, stopRing: api.hush } }));
@@ -88,6 +89,28 @@ describe("challenges sent to me", () => {
     expect(popUp()).toBeTruthy();
     act(() => api.on.challenge_cancelled({ challengeId: "c2" }));
     expect(popUp()).toBeNull();
+  });
+
+  it("close when I answer it on another screen", async () => {
+    api.list.mockResolvedValue({ success: true, challenges: [fromAda()] });
+    show("/lobby");
+    await waitFor(() => expect(popUp()).toBeTruthy());
+    act(() => api.on.challenge_closed({ challengeId: "c1" }));
+    expect(popUp()).toBeNull();
+    api.list.mockResolvedValue({ success: true, challenges: [] });
+  });
+
+  it("the screen that's accepting it carries on into the game", async () => {
+    let done: (v: unknown) => void = () => {};
+    api.list.mockResolvedValue({ success: true, challenges: [fromAda()] });
+    api.accept.mockReturnValue(new Promise((r) => { done = r; }));
+    show("/lobby");
+    fireEvent.click(await screen.findByRole("button", { name: /^accept/i }));
+    await waitFor(() => expect(api.accept).toHaveBeenCalled());
+    act(() => api.on.challenge_closed({ challengeId: "c1" }));
+    expect(popUp()).toBeTruthy();
+    await act(async () => done({ success: true, matchId: "c1", questions: [] }));
+    await waitFor(() => expect(screen.getByTestId("at").textContent).toBe("/game"));
   });
 
   it("wait while I'm in a real match, then show", async () => {

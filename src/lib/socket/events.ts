@@ -103,6 +103,10 @@ export interface IncomingChallengePayload {
   categoryName: string;
   wagerAmount: number;
   expiresAt: string;
+  /** A counter-offer: the challenge of ours it answers. */
+  counterOf?: string;
+  /** A type of game (Speed round...). Free, so no points to change. */
+  gameType?: import("@/features/ai-opponents/api").AiMode;
 }
 
 export const onIncomingChallenge = (cb: (data: IncomingChallengePayload) => void): void => {
@@ -133,6 +137,8 @@ export interface ChallengeAcceptedPayload {
   /** Present when this match is a tournament knockout pairing, not a 1v1 lobby challenge */
   tournamentId?: string;
   roundNumber?: number;
+  /** A type of game (Speed round...): its clock and rules. */
+  mode?: import("@/features/ai-opponents/api").AiMode;
 }
 
 export interface ChallengeDeclinedPayload {
@@ -146,7 +152,11 @@ export interface ChallengeTimeoutPayload {
 
 export interface ChallengeCounterPayload {
   challengeId: string;
+  /** Our challenge it answers (older servers leave it out). */
+  originalChallengeId?: string;
   newWagerAmount: number;
+  /** Our points, given back when they countered. */
+  refundAmount?: number;
   opponentNickname: string;
 }
 
@@ -530,6 +540,15 @@ export const onChallengeSeenScoped = (
   const socket = getSocket();
   socket.on("challenge_seen", cb);
   return () => { socket.off("challenge_seen", cb); };
+};
+
+/** The challenge was answered on another of this player's screens, or ran out. */
+export const onChallengeClosedScoped = (
+  cb: (data: { challengeId: string }) => void
+): (() => void) => {
+  const socket = getSocket();
+  socket.on("challenge_closed", cb);
+  return () => { socket.off("challenge_closed", cb); };
 };
 
 export const onChallengeCancelledScoped = (

@@ -12,11 +12,13 @@ import ChutaWallet from "./pages/ChutaWallet";
 import Identity from "./pages/Identity";
 import Gameplay from "./pages/Gameplay";
 import Guide from "./pages/Guide";
+import Missions from "./pages/Missions";
 import Chat from "./pages/Chat";
 import CampaignQuiz from "./pages/CampaignQuiz";
 import InviteLanding from "./pages/InviteLanding";
 import InvitePops from "./features/invite/InvitePops";
 import IncomingChallenges from "./features/challenge/IncomingChallenges";
+import LookSync from "./features/climb/LookSync";
 import TournamentWatcher from "./components/tournament/TournamentWatcher";
 import TournamentGameplay from "./pages/TournamentGameplay";
 import NotFound from "./pages/NotFound";
@@ -67,6 +69,7 @@ const App = () => (
         {/* App shell — shared Sidebar + TopBar */}
         <Route element={<AppLayout />}>
           <Route path="/lobby"       element={<Lobby />} />
+          <Route path="/missions"    element={<Missions />} />
           <Route path="/tournament"  element={<Tournament />} />
           <Route path="/leaderboard" element={<Leaderboard />} />
           <Route path="/wallet"      element={<ChutaWallet />} />
@@ -83,6 +86,7 @@ const App = () => (
       <InvitePops />
       <IncomingChallenges />
       <TournamentWatcher />
+      <LookSync />
     </BrowserRouter>
   </TooltipProvider>
   </ErrorBoundary>

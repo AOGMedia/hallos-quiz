@@ -42,6 +42,14 @@ function screenFor(error: AiError, name: string): Screen {
       return { icon: Users, tone: "calm", title: `${name} isn't available`, message: "Pick another AI player from the lobby.", action: "close", actionLabel: "Back to lobby" };
     case "AI_OFF":
       return { icon: Coffee, tone: "calm", title: "AI players are taking a break", message: "Challenge a real player in the lobby, or check back soon.", action: "close", actionLabel: "Back to lobby" };
+    case "MODE_LOCKED":
+      return { icon: Layers, tone: "calm", title: "Not open yet", message: error.message, action: "close", actionLabel: "Back to lobby" };
+    case "BAD_MODE":
+      return { icon: Layers, tone: "calm", title: "Pick another way to play", message: error.message, action: "close", actionLabel: "Back to lobby" };
+    case "BOSS_TRIES":
+      return { icon: Clock, tone: "calm", title: "No tries left today", message: error.message, action: "close", actionLabel: "Back to lobby" };
+    case "BOSS_BEATEN":
+      return { icon: Swords, tone: "calm", title: "You beat this boss", message: error.message, action: "close", actionLabel: "Back to lobby" };
     case "OFFLINE":
       return { icon: CloudOff, tone: "warn", title: "You're offline", message: "Check your connection, then try again.", action: "retry", actionLabel: "Try again" };
     default:

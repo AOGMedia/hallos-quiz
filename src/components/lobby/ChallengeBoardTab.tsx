@@ -20,7 +20,7 @@ function filterByWager(challenges: Challenge[], filter: WagerFilter): Challenge[
 }
 
 interface ChallengeBoardTabProps {
-  onAccept: (challengeId: string, matchId: string, challenger?: { userId: number; nickname: string; avatarUrl: string }, questions?: import('@/lib/api/lobby').MatchQuestion[]) => void;
+  onAccept: (challengeId: string, matchId: string, challenger?: { userId: number; nickname: string; avatarUrl: string }, questions?: import('@/lib/api/lobby').MatchQuestion[], mode?: import('@/lib/api/lobby').AcceptChallengeResponse['mode']) => void;
 }
 
 const ChallengeBoardTab = ({ onAccept }: ChallengeBoardTabProps) => {
@@ -41,7 +41,7 @@ const ChallengeBoardTab = ({ onAccept }: ChallengeBoardTabProps) => {
     accept(challengeId, {
       onSuccess: (res) => {
         if (res.success) {
-          onAccept(challengeId, res.matchId, res.challenger, res.questions);
+          onAccept(challengeId, res.matchId, res.challenger, res.questions, res.mode);
         }
       },
       onError: (err) => setAcceptError((err as Error).message ?? "Failed to accept challenge"),

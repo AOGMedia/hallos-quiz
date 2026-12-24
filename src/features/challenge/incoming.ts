@@ -15,5 +15,6 @@ export function fromBoard(c: Challenge): IncomingChallengePayload | null {
     categoryName: c.categoryName,
     wagerAmount: Number(c.wagerAmount) || 0,
     expiresAt: c.expiresAt,
+    ...(c.gameType ? { gameType: c.gameType } : {}),
   };
 }
